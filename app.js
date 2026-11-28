@@ -464,7 +464,7 @@ const sync = {
       if (!this.cloud || !this.user || !DBG.ring.length || Date.now() - (this._dbgT || 0) < 20000) return;
       this._dbgT = Date.now();
       let used = 0; try { for (let i = 0; i < localStorage.length; i++) { const kk = localStorage.key(i); used += (kk.length + (localStorage.getItem(kk) || "").length) * 2; } } catch (e) { }
-      this.cloud.push([{ user_id: this.user.id, key: "mp_dbg_" + DBG.dev, value: { ver: "v100", lsKB: Math.round(used / 1024), memKeys: [...mem.keys()], ring: DBG.ring }, ts: Date.now() }]).catch(() => { });
+      this.cloud.push([{ user_id: this.user.id, key: "mp_dbg_" + DBG.dev, value: { ver: "v101", lsKB: Math.round(used / 1024), memKeys: [...mem.keys()], ring: DBG.ring }, ts: Date.now() }]).catch(() => { });
     } catch (e) { }
   },
   async pull() {
@@ -479,6 +479,7 @@ const sync = {
         remote.add(r.key);
         const k = r.key, ts = Number(r.ts) || 0, m = this.meta[k];
         const raw = lsGet(k);
+        if (m && m.base != null && ts < m.base) { if (k === "mp_daily_v4") DBG.log("pull: stara odpowiedź (ts < base) — pomijam", null); continue; } // nieaktualna odpowiedź z chmury nigdy nie cofa danych
         if (m && m.base !== undefined && raw != null && ts !== m.base && Date.now() - ((this.lastEdit || {})[k] || 0) < 5000) { this.dirty.add(k); if (k === "mp_daily_v4") DBG.log("pull: świeża zmiana lokalna — łączę przy wysyłce", null); continue; } // użytkownik właśnie klika — nie podmieniaj ekranu, połącz przy zapisie
         if (!m || m.base === undefined || raw == null) { this.applyRemote(k, r.value, ts); continue; } // pierwsza synchronizacja po aktualizacji: chmura = prawda
         if (ts === m.base) { if (m.h !== hashStr(JSON.stringify(this.baseVal(k)))) this.dirty.add(k); continue; }

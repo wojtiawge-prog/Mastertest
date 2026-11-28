@@ -1,10 +1,12 @@
-const CACHE = "masterplan-v100";
+const CACHE = "masterplan-v101";
 const SHELL = ["./", "./index.html", "./app.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
+  // Dane z chmury (Supabase) i inne API NIGDY z pamięci podręcznej — stara odpowiedź cofała odhaczone serie (28.11.2026).
+  if (url.origin !== location.origin && !/(^|\.)esm\.sh$|fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) return;
   // index.html, app.js, sw.js: najpierw sieć (nowa wersja od razu), offline → pamięć
   if (e.request.mode === "navigate" || (url.origin === location.origin && /(\/|index\.html|app\.js|sw\.js)$/.test(url.pathname))) {
     e.respondWith(fetch(e.request, { cache: "no-store" }).then(res => { if (res && res.status === 200) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); } return res; })
