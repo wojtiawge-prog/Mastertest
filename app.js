@@ -464,7 +464,7 @@ const sync = {
       if (!this.cloud || !this.user || !DBG.ring.length || Date.now() - (this._dbgT || 0) < 20000) return;
       this._dbgT = Date.now();
       let used = 0; try { for (let i = 0; i < localStorage.length; i++) { const kk = localStorage.key(i); used += (kk.length + (localStorage.getItem(kk) || "").length) * 2; } } catch (e) { }
-      this.cloud.push([{ user_id: this.user.id, key: "mp_dbg_" + DBG.dev, value: { ver: "v102", lsKB: Math.round(used / 1024), memKeys: [...mem.keys()], ring: DBG.ring }, ts: Date.now() }]).catch(() => { });
+      this.cloud.push([{ user_id: this.user.id, key: "mp_dbg_" + DBG.dev, value: { ver: "v103", lsKB: Math.round(used / 1024), memKeys: [...mem.keys()], ring: DBG.ring }, ts: Date.now() }]).catch(() => { });
     } catch (e) { }
   },
   async pull() {
@@ -2149,10 +2149,15 @@ function DayAgendaCard({ events, setEvents, tasks, setTasks, day, setDay, setTab
     const sl2 = d.sl || {};
     const calls = (goalStore && goalStore.v.calls || {})[tk] || 0;
     const sp2 = sleepPlan(events, tk, null, daily);
+    let itsT = []; try { itsT = dayItems(events, tasks, tk, daily); } catch (e) { }
+    const offDay = !itsT.some((i) => i.bid === "train"); // dzień OFF z zasady 3+1 = siłownia zaliczona
     const want = {
-      h_wake: sl2.wake != null,
+      h_wake: sl2.wake != null || !!(d.mplan && d.mplan.logSaved),
       h_move: !!(d.workoutDone || b.train || b.walk),
-      h_deep: !!(b.deep || b.learn || calls > 0),
+      h_gym: !!(d.workoutDone || b.train || offDay),
+      h_med: !!b.wh,
+      h_market: !!(b.market || b.trade || b.tradeS),
+      h_deep: !!(b.deep || b.mid || b.sk2 || b.learn || calls > 0),
       h_conf: !!b.conf,
       h_review: sl2.eve != null && sp2.routine != null && sl2.eve <= sp2.routine + 15
     };
@@ -2417,7 +2422,7 @@ function Home({ profile, setProfile, habits, supps, day, daily, setDayFor, tasks
     const suppsDone = supps.filter((s) => day.supps[s.id]).length;
     const totalDaily = habits.length + supps.length;
     const doneDaily = habitsDone + suppsDone;
-    const dayPct = totalDaily ? Math.round((doneDaily / totalDaily) * 100) : 0;
+    const dayPct = habits.length ? Math.round((habitsDone / habits.length) * 100) : 0;
     const allCore = coreHabits.length > 0 && coreHabits.every((h) => day.habits[h.id]);
     /* consecutive-day streak from daily log (all core habits done) */
     const streak = useMemo(() => {
@@ -2450,12 +2455,18 @@ function Home({ profile, setProfile, habits, supps, day, daily, setDayFor, tasks
     const quote = QUOTES[(new Date().getFullYear() * 366 + dayOfYear()) % QUOTES.length];
     /* forma dnia — jedna liczba */
     const _calT = (() => { const b = 10 * profile.weight + 6.25 * profile.height - 5 * ((diet && diet.age) || 25) + (((diet && diet.sex) || "m") === "m" ? 5 : -161); const ff = (ACT_OPTS.find((a) => a.k === (diet && diet.activity)) || { f: 1.55 }).f; return Math.round(b * ff + ((diet && diet.surplus) || 0)); })();
-    const _kcalToday = (day.food || []).reduce((a, x) => a + (x.kcal || 0), 0) + evalPlanDay(todayKey(), day, dietMultOf(diet)).eaten.kcal;
-    const _sleepH = parseFloat(day.sleep && day.sleep.h) || 0;
+    // Kalorie: wpisane jedzenie ma pierwszeństwo; posiłki z planu liczą się tylko, gdy nic nie wpisano (inaczej podwójne liczenie).
+    const _foodK = (day.food || []).reduce((a, x) => a + (x.kcal || 0), 0);
+    const _kcalToday = _foodK > 0 ? _foodK : evalPlanDay(todayKey(), day, dietMultOf(diet)).eaten.kcal;
+    // Sen: z dziennika snu w Diecie (zapis = gotowe), bez ręcznego odhaczania; cel 7,5 h.
+    const _mpl = day.mplan || {};
+    const _sleepH = (_mpl.logSaved && +_mpl.sleepMin > 0 ? +_mpl.sleepMin / 60 : 0) || parseFloat(day.sleep && day.sleep.h) || 0;
     const _ratio = _calT ? _kcalToday / _calT : 0;
-    const scNut = (day.food && day.food.length) ? (_ratio <= 1 ? _ratio : Math.max(0, 1 - (_ratio - 1))) : null;
-    const scSleep = _sleepH ? Math.max(0, Math.min(1, _sleepH / 8)) : null;
-    const scHab = totalDaily ? doneDaily / totalDaily : 0;
+    // Dieta: 90–110% celu = pełny wynik; poniżej proporcjonalnie, powyżej 110% kara.
+    const scNut = _kcalToday > 0 ? (_ratio >= 0.9 && _ratio <= 1.1 ? 1 : _ratio < 0.9 ? _ratio / 0.9 : Math.max(0, 1 - (_ratio - 1.1) * 2)) : null;
+    const scSleep = _sleepH ? Math.max(0, Math.min(1, _sleepH / 7.5)) : null;
+    // Nawyki: % wykonanych nawyków dnia (suplementy osobno, nie zaniżają formy).
+    const scHab = habits.length ? habitsDone / habits.length : 0;
     const scTrain = day.workoutDone ? 1 : 0;
     const _comps = [["Nawyki", scHab], ["Sen", scSleep], ["Dieta", scNut], ["Trening", scTrain]];
     const _wts = { Nawyki: 40, Sen: 25, Dieta: 20, Trening: 15 };
@@ -2495,10 +2506,10 @@ function Home({ profile, setProfile, habits, supps, day, daily, setDayFor, tasks
             React.createElement("div", { style: { flex: 1, zIndex: 1 } },
                 React.createElement("div", { style: { fontFamily: "var(--display)", fontWeight: 700, fontSize: 16, letterSpacing: "-.02em" } }, dayPct === 100 ? "Dzień zaliczony 🔥" : doneDaily === 0 ? "Zacznij dzień" : "Jedziesz dalej"),
                 React.createElement("div", { style: { color: "var(--muted)", fontSize: 13, margin: "5px 0 12px" } },
-                    doneDaily,
+                    habitsDone,
                     "/",
-                    totalDaily,
-                    " zada\u0144 dnia odhaczonych"),
+                    habits.length,
+                    " nawyk\u00F3w dnia odhaczonych"),
                 React.createElement(Bar, { pct: dayPct, color: dayPct === 100 ? "var(--gold)" : "var(--green)" }))),
         React.createElement(Card, { style: { marginTop: 12 } },
             React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 14 } },
