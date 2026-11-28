@@ -464,7 +464,7 @@ const sync = {
       if (!this.cloud || !this.user || !DBG.ring.length || Date.now() - (this._dbgT || 0) < 20000) return;
       this._dbgT = Date.now();
       let used = 0; try { for (let i = 0; i < localStorage.length; i++) { const kk = localStorage.key(i); used += (kk.length + (localStorage.getItem(kk) || "").length) * 2; } } catch (e) { }
-      this.cloud.push([{ user_id: this.user.id, key: "mp_dbg_" + DBG.dev, value: { ver: "v103", lsKB: Math.round(used / 1024), memKeys: [...mem.keys()], ring: DBG.ring }, ts: Date.now() }]).catch(() => { });
+      this.cloud.push([{ user_id: this.user.id, key: "mp_dbg_" + DBG.dev, value: { ver: "v104", lsKB: Math.round(used / 1024), memKeys: [...mem.keys()], ring: DBG.ring }, ts: Date.now() }]).catch(() => { });
     } catch (e) { }
   },
   async pull() {
@@ -6706,35 +6706,40 @@ const shiftOfDate = (events, k) => {
   const e = (events || []).find((x) => x.date === k && x.title && /Ranka|Popołudnie|Nocka/.test(x.title));
   return e ? e.title.includes("Ranka") ? "Ranka" : e.title.includes("Popo\u0142udnie") ? "Popo\u0142udnie" : "Nocka" : "Wolne";
 };
+// Alarmy w Zegarze liczone z PLANU DNIA (28.11.2026): pobudka, suple przy pierwszym posiłku, deep work, szykowanie na siłownię,
+// sesja tradingowa, pakowanie przed wyjazdem, drzemka, rutyna wieczorna. Bez stałych godzin, które rozjeżdżały się z planem.
 function iosAlarmList(alarmCfg, events, offset) {
   const d = /* @__PURE__ */ new Date();
   d.setDate(d.getDate() + offset);
   const k = keyOf(d);
   const sh = shiftOfDate(events, k);
-  let c = (alarmCfg || {})[sh] || {};
-  // pobudka = nienegocjowalna godzina wstania (wg zmiany), nie stary alarm
-  try { const spw = sleepPlan(events, k, alarmCfg); if (spw.hard && spw.plannedWake != null && sh !== "Nocka") c = { ...c, wake: m2hm(spw.plannedWake) }; } catch (e) { }
-  const nowHM = `${pad((/* @__PURE__ */ new Date()).getHours())}:${pad((/* @__PURE__ */ new Date()).getMinutes())}`;
-  const items = Object.keys(AL_LABELS).filter((f) => c[f] && /^\d{1,2}:\d{2}$/.test(c[f]) && (offset > 0 || c[f] > nowHM)).map((f) => ({ t: c[f].padStart(5, "0"), l: "MP \xB7 " + AL_LABELS[f] }));
-  const seen = /* @__PURE__ */ new Set();
-  const uniq = items.sort((a, b) => a.t < b.t ? -1 : 1).filter((x) => {
-    const kk = x.t;
-    if (seen.has(kk)) {
-      const prev = items.find((y) => y.t === kk);
-      if (prev && prev !== x) prev.l += " + " + x.l.replace("MP \xB7 ", "");
-      return false;
-    }
-    seen.add(kk);
-    return true;
-  });
-  const out = c.enabled === false ? [] : uniq;
-  try {
-    const sp = sleepPlan(events, k, alarmCfg);
-    if (sp.routine != null && (offset > 0 || m2hm(sp.routine) > nowHM)) out.push({ t: m2hm(sp.routine), l: "MP \xB7 Rutyna wieczorna \u2192 sen " + m2hm(sp.bed) });
-    if (sp.nap && (offset > 0 || m2hm(sp.nap[0]) > nowHM)) out.push({ t: m2hm(sp.nap[0]), l: "MP \xB7 Drzemka przed nock\u0105" });
-    out.sort((a, b) => (a.t < b.t ? -1 : 1));
-  } catch (e) {}
-  return { k, sh, items: out };
+  const c = (alarmCfg || {})[sh] || {};
+  if (c.enabled === false) return { k, sh, items: [] };
+  const daily = lsJSON("mp_daily_v4", {});
+  let its = [], sp = {};
+  try { its = dayItems(events, lsJSON("mp_tasks_v1", { items: [] }), k, daily); } catch (e) { }
+  try { sp = sleepPlan(events, k, alarmCfg, daily); } catch (e) { }
+  const out = [];
+  const add = (m, l) => { if (m == null || isNaN(m)) return; const mm = ((Math.round(m) % 1440) + 1440) % 1440; out.push({ m: Math.round(m), t: m2hm(mm), l: "MP \u00B7 " + l }); };
+  const blk = (id) => its.find((i) => i.kind === "block" && i.bid === id && !i.done);
+  if (sh !== "Nocka" || sp.plannedWake != null) add(sp.plannedWake, "Pobudka");
+  const m1 = its.find((i) => i.kind === "meal" && i.mid === "m1");
+  if (m1) add(m1.t0, "Suple + posi\u0142ek 1");
+  const deep = blk("deep") || blk("mid");
+  if (deep) add(deep.t0 - 5, "Deep work za 5 min \u2014 telefon do drugiego pokoju");
+  const tr = blk("train");
+  if (tr) add(tr.t0 - 20, "Szykuj si\u0119 na si\u0142owni\u0119 (wyj\u015Bcie za 10 min)");
+  const ts = blk("tradeS");
+  if (ts) add(ts.t0 - 5, "Sesja NY za 5 min \u2014 tylko setupy z planu");
+  const shift = its.find((i) => i.kind === "shift" && i.t0 > 0);
+  const LEAVE = { Ranka: 360, "Popo\u0142udnie": 855, Nocka: 1345 };
+  if (shift && LEAVE[sh] != null) add(LEAVE[sh] - 15, "Pakuj si\u0119 \u2014 wyjazd do pracy za 15 min");
+  if (sp.nap) add(sp.nap[0], "Drzemka przed nock\u0105");
+  if (sp.routine != null) add(sp.routine, "Rutyna wieczorna \u2192 sen " + m2hm(((sp.bed % 1440) + 1440) % 1440));
+  const nowM = (/* @__PURE__ */ new Date()).getHours() * 60 + (/* @__PURE__ */ new Date()).getMinutes();
+  const seen = new Set();
+  const items = out.filter((x) => offset > 0 || x.m > nowM).sort((a, b) => a.m - b.m).filter((x) => (seen.has(x.t) ? false : (seen.add(x.t), true))).map(({ t, l }) => ({ t, l }));
+  return { k, sh, items };
 }
 function IOSAlarmCard({ alarmCfg, events, setTab, compact }) {
   const [off, setOff] = useState((/* @__PURE__ */ new Date()).getHours() >= 15 ? 1 : 0);
@@ -6745,7 +6750,7 @@ function IOSAlarmCard({ alarmCfg, events, setTab, compact }) {
     buzz(10);
     window.location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent("MP Alarmy") + "&input=text&text=" + encodeURIComponent(text);
   };
-  return /* @__PURE__ */ React.createElement(Card, { style: { marginTop: 14 }, pad: 14 }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, fontWeight: 800, letterSpacing: ".08em", color: "var(--gold2)" } }, "\u23F0 ALARMY W ZEGARZE \xB7 iPHONE"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 4 } }, [["Dzi\u015B", 0], ["Jutro", 1]].map(([l, v]) => /* @__PURE__ */ React.createElement("button", { key: v, onClick: () => setOff(v), style: { padding: "4px 9px", borderRadius: 8, border: "none", fontSize: 11.5, fontWeight: 700, cursor: "pointer", background: off === v ? "var(--gold)" : "var(--surface2)", color: off === v ? "#1a1200" : "var(--muted)" } }, l)))), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, fontWeight: 700, marginTop: 6 } }, off ? "Jutro" : "Dzi\u015B", ": ", L.sh), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 } }, L.items.length ? L.items.map((x) => /* @__PURE__ */ React.createElement("span", { key: x.t, style: { fontSize: 12, padding: "5px 8px", borderRadius: 8, background: "var(--surface2)", border: "1px solid var(--line)" } }, /* @__PURE__ */ React.createElement("b", null, x.t), " ", x.l.replace("MP \xB7 ", ""))) : /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--muted)" } }, "Brak alarm\xF3w do ustawienia.")), /* @__PURE__ */ React.createElement("button", { onClick: run, disabled: !L.items.length, style: { ...btnPrimary, marginTop: 10, opacity: L.items.length ? 1 : 0.5 } }, "Ustaw ", L.items.length, " alarm(y) w Zegarze"), !compact && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--faint)", marginTop: 8, lineHeight: 1.5 } }, "Wymaga Skr\xF3tu \u201EMP Alarmy\u201D w aplikacji Skr\xF3ty. Godziny zmieniasz ni\u017Cej, osobno dla ka\u017Cdej zmiany."), compact && setTab && /* @__PURE__ */ React.createElement("button", { onClick: () => setTab("alarms"), style: { width: "100%", marginTop: 6, background: "none", border: "none", color: "var(--faint)", fontSize: 12, cursor: "pointer" } }, "Zmie\u0144 godziny \u2192"));
+  return /* @__PURE__ */ React.createElement(Card, { style: { marginTop: 14 }, pad: 14 }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, fontWeight: 800, letterSpacing: ".08em", color: "var(--gold2)" } }, "\u23F0 ALARMY W ZEGARZE \xB7 iPHONE"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 4 } }, [["Dzi\u015B", 0], ["Jutro", 1]].map(([l, v]) => /* @__PURE__ */ React.createElement("button", { key: v, onClick: () => setOff(v), style: { padding: "4px 9px", borderRadius: 8, border: "none", fontSize: 11.5, fontWeight: 700, cursor: "pointer", background: off === v ? "var(--gold)" : "var(--surface2)", color: off === v ? "#1a1200" : "var(--muted)" } }, l)))), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, fontWeight: 700, marginTop: 6 } }, off ? "Jutro" : "Dzi\u015B", ": ", L.sh), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 } }, L.items.length ? L.items.map((x) => /* @__PURE__ */ React.createElement("span", { key: x.t, style: { fontSize: 12, padding: "5px 8px", borderRadius: 8, background: "var(--surface2)", border: "1px solid var(--line)" } }, /* @__PURE__ */ React.createElement("b", null, x.t), " ", x.l.replace("MP \xB7 ", ""))) : /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--muted)" } }, "Brak alarm\xF3w do ustawienia.")), /* @__PURE__ */ React.createElement("button", { onClick: run, disabled: !L.items.length, style: { ...btnPrimary, marginTop: 10, opacity: L.items.length ? 1 : 0.5 } }, "Ustaw ", L.items.length, " alarm(y) w Zegarze"), !compact && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--faint)", marginTop: 8, lineHeight: 1.5 } }, "Godziny bior\u0105 si\u0119 z planu dnia (przesuwaj\u0105 si\u0119 razem z nim). Wymaga Skr\xF3tu \u201EMP Alarmy\u201D w aplikacji Skr\xF3ty."), compact && setTab && /* @__PURE__ */ React.createElement("button", { onClick: () => setTab("alarms"), style: { width: "100%", marginTop: 6, background: "none", border: "none", color: "var(--faint)", fontSize: 12, cursor: "pointer" } }, "Zmie\u0144 godziny \u2192"));
 }
 function IOSAlarmEvening({ alarmCfg, events, setTab }) {
   const [h, setH] = useState((/* @__PURE__ */ new Date()).getHours());
