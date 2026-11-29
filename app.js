@@ -464,7 +464,7 @@ const sync = {
       if (!this.cloud || !this.user || !DBG.ring.length || Date.now() - (this._dbgT || 0) < 20000) return;
       this._dbgT = Date.now();
       let used = 0; try { for (let i = 0; i < localStorage.length; i++) { const kk = localStorage.key(i); used += (kk.length + (localStorage.getItem(kk) || "").length) * 2; } } catch (e) { }
-      this.cloud.push([{ user_id: this.user.id, key: "mp_dbg_" + DBG.dev, value: { ver: "v104", lsKB: Math.round(used / 1024), memKeys: [...mem.keys()], ring: DBG.ring }, ts: Date.now() }]).catch(() => { });
+      this.cloud.push([{ user_id: this.user.id, key: "mp_dbg_" + DBG.dev, value: { ver: "v105", lsKB: Math.round(used / 1024), memKeys: [...mem.keys()], ring: DBG.ring }, ts: Date.now() }]).catch(() => { });
     } catch (e) { }
   },
   async pull() {
@@ -2066,7 +2066,7 @@ function dayItems(events, tasks, k, daily) {
   });
   (tasks && tasks.items || []).filter((t) => t.list === "l_inbox" && (t.date === k || !t.date && k === todayKey()) && t.at).forEach((t) => {
     const t0 = hm2m(t.at);
-    out.push({ kind: "task", t0, t1: t0 + (+t.min || 30), title: t.title, task: t, hard: false });
+    out.push({ kind: "task", t0, t1: t0 + (+t.min || 30), title: t.title, task: t, hard: false, par: !!t.par || !!t.meal }); // posiłek-zadanie (meal/par) = równolegle, np. w przerwie w pracy — bez kolizji
   });
   out.sort((a, b) => a.t0 - b.t0);
   const afterR = (a) => sp.routine != null && !a.par && !a.done && !(a.task && a.task.done) && (a.kind === "task" || a.kind === "block") && a.t0 >= sp.routine && a.t0 < sp.routine + 600;
