@@ -464,7 +464,7 @@ const sync = {
       if (!this.cloud || !this.user || !DBG.ring.length || Date.now() - (this._dbgT || 0) < 20000) return;
       this._dbgT = Date.now();
       let used = 0; try { for (let i = 0; i < localStorage.length; i++) { const kk = localStorage.key(i); used += (kk.length + (localStorage.getItem(kk) || "").length) * 2; } } catch (e) { }
-      this.cloud.push([{ user_id: this.user.id, key: "mp_dbg_" + DBG.dev, value: { ver: "v106", lsKB: Math.round(used / 1024), memKeys: [...mem.keys()], ring: DBG.ring }, ts: Date.now() }]).catch(() => { });
+      this.cloud.push([{ user_id: this.user.id, key: "mp_dbg_" + DBG.dev, value: { ver: "v107", lsKB: Math.round(used / 1024), memKeys: [...mem.keys()], ring: DBG.ring }, ts: Date.now() }]).catch(() => { });
     } catch (e) { }
   },
   async pull() {
@@ -2184,10 +2184,11 @@ function DayAgendaCard({ events, setEvents, tasks, setTasks, day, setDay, setTab
     setTasks((p) => ({ ...p, items: (p.items || []).map((t) => t.id === id ? { ...t, done: !t.done } : t) }));
     buzz(8);
   };
-  const rt = isToday && day && day.rt || {};
+  const rt = (isToday ? day && day.rt : ((daily || {})[k] || {}).rt) || {};
   const toggleR = (r, id) => {
-    if (!isToday) return;
-    setDay((d) => ({ ...d, rt: { ...d.rt || {}, [r]: { ...(d.rt || {})[r] || {}, [id]: !((d.rt || {})[r] || {})[id] } } }));
+    // każdy dzień można odhaczać (np. po północy, zanim pójdziesz spać, albo poprawki z wczoraj)
+    const fn = (d) => ({ ...d, rt: { ...d.rt || {}, [r]: { ...(d.rt || {})[r] || {}, [id]: !((d.rt || {})[r] || {})[id] } } });
+    if (setDayFor) setDayFor(k, fn); else if (isToday) setDay(fn); else return;
     buzz(6);
   };
   const conflicts = items.filter((i) => i.conf.length && (i.kind === "task" || i.kind === "block"));
