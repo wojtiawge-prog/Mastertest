@@ -464,7 +464,7 @@ const sync = {
       if (!this.cloud || !this.user || !DBG.ring.length || Date.now() - (this._dbgT || 0) < 20000) return;
       this._dbgT = Date.now();
       let used = 0; try { for (let i = 0; i < localStorage.length; i++) { const kk = localStorage.key(i); used += (kk.length + (localStorage.getItem(kk) || "").length) * 2; } } catch (e) { }
-      this.cloud.push([{ user_id: this.user.id, key: "mp_dbg_" + DBG.dev, value: { ver: "v107", lsKB: Math.round(used / 1024), memKeys: [...mem.keys()], ring: DBG.ring }, ts: Date.now() }]).catch(() => { });
+      this.cloud.push([{ user_id: this.user.id, key: "mp_dbg_" + DBG.dev, value: { ver: "v109", lsKB: Math.round(used / 1024), memKeys: [...mem.keys()], ring: DBG.ring }, ts: Date.now() }]).catch(() => { });
     } catch (e) { }
   },
   async pull() {
@@ -1723,7 +1723,7 @@ export default function App() {
                 tab === "health" && React.createElement(HealthTracker, { day: day, setDay: setDay, daily: daily, profile: profile, setProfile: setProfile, events: events, setEvents: setEvents, measures: measures, setMeasures: setMeasures, photos: photos, setPhotos: setPhotos, bloodLog: bloodLog, setBloodLog: setBloodLog, setToast: setToast }),
                 tab === "alarms" && React.createElement(AlarmCenter, { profile, setProfile, alarmCfg: alarmCfg, defaultAlarms: defaultAlarms, saveAlarms: saveAlarms, notifPerm: typeof Notification !== "undefined" ? Notification.permission : "denied", askNotif: askNotif, events: events, setToast: setToast, fireAlarm: fireAlarm }),
                 tab === "devpath" && React.createElement(DevPath, { setTab: setTab }),
-                tab === "review" && React.createElement(WeeklyReview, { daily, habits, measures, finance, weekFocus, setWeekFocus, profile }),
+                tab === "review" && React.createElement(WeeklyReview, { daily, habits, measures, finance, weekFocus, setWeekFocus, profile, events, tasks, diet, setDayFor }),
                 tab === "medytacja" && React.createElement(Meditation, { medi: medi, setMedi: setMedi }),
                 tab === "resilience" && React.createElement(Resilience, { askDG: askDG }),
                 tab === "glos" && React.createElement(VoicePosture, { voiceLog: voiceLog, setVoiceLog: setVoiceLog }),
@@ -8064,23 +8064,117 @@ function PhotoTimeline({ photos, setPhotos }) {
             React.createElement("button", { onClick: () => del(view.id), style: { ...btnPrimary, marginTop: 14, background: "rgba(248,113,113,.12)", color: "var(--red)", border: "1px solid rgba(248,113,113,.3)" } }, "Usu\u0144 zdj\u0119cie"))))));
 }
 /* ═══════════════ PRZEGLĄD TYGODNIA ═══════════════ */
-function WeeklyReview({ daily, habits, measures, finance, weekFocus, setWeekFocus, profile }) {
+/* ═══════ TYDZIEŃ WSTECZ — plan dnia, nawyki, dieta, sen: dzień po dniu ═══════ */
+function weekDayStats(events, tasks, k, daily, habits, mult) {
+  const rec = (daily || {})[k] || {};
+  const rt = rec.rt || {};
+  let items = [];
+  try { items = dayItems(events, tasks, k, daily); } catch (e) { items = []; }
+  let sp = {};
+  try { sp = sleepPlan(events, k, null, daily) || {}; } catch (e) { sp = {}; }
+  const routOf = (r) => r === "m" ? (sp.mShort ? ROUT_M.filter((x) => ROUT_M_SHORT.includes(x.id)) : ROUT_M) : ROUT_E;
+  const rows = items.filter((i) => i.kind === "task" || i.kind === "block" || i.kind === "rout" || (i.kind === "meal" && i.mid)).map((i) => {
+    const done = i.kind === "meal" ? !!i.done : i.kind === "block" ? !!(rt.b || {})[i.bid] : i.kind === "task" ? !!i.task.done : routOf(i.r).every((x) => (rt[i.r] || {})[x.id]);
+    return { i, done };
+  });
+  const planDone = rows.filter((r) => r.done).length;
+  const hab = rec.habits || {};
+  const habDone = habits.filter((h) => hab[h.id]).length;
+  let ev = null;
+  try { ev = evalPlanDay(k, rec, mult); } catch (e) { ev = null; }
+  const mp = rec.mplan || {};
+  const sleepH = mp.logSaved && +mp.sleepMin > 0 ? +mp.sleepMin / 60 : parseFloat(rec.sleep && rec.sleep.h) || 0;
+  return { k, rec, rows, planDone, planTot: rows.length, habDone, ev, sleepH, wake: mp.wake || "", shift: dayShift(events, k), train: !!rec.workoutDone };
+}
+function WeekBack({ daily, habits, events, tasks, diet, setDayFor, days: dIn }) {
+  const [open, setOpen] = useState(null);
+  const mult = dietMultOf(diet);
+  const tk = todayKey();
+  const days = (dIn || []).filter((k) => k <= tk).slice().reverse();
+  const st = days.map((k) => weekDayStats(events, tasks, k, daily, habits, mult));
+  const pc = (a, b) => b ? Math.round(a / b * 100) : 0;
+  const clr = (p) => p >= 80 ? "var(--green2)" : p >= 55 ? "var(--amber)" : "var(--red)";
+  // Gdzie przeciekasz: bloki planu i nawyki z największą liczbą pominięć (bez dzisiaj — dzień trwa)
+  const fresh = lsJSON("mp_profile_v1", {}).freshStart || "";
+  const past = st.filter((x) => x.k !== tk && x.k >= fresh); // dni sprzed resetu nie zaniżają analizy
+  const nPast = past.length || 1;
+  const miss = {};
+  past.forEach((s) => s.rows.forEach(({ i, done }) => {
+    const key = i.kind === "block" ? "b:" + i.bid : i.kind === "rout" ? "r:" + i.r : i.kind === "meal" ? "m:" + i.mid : null;
+    if (!key) return;
+    const name = i.kind === "rout" ? (i.r === "m" ? "Rutyna poranna" : "Rutyna wieczorna") : i.kind === "meal" ? i.title.split(" —")[0] : i.title;
+    miss[key] = miss[key] || { name, tot: 0, done: 0 };
+    miss[key].tot++; if (done) miss[key].done++;
+  }));
+  const leaks = Object.values(miss).filter((m) => m.tot >= 2 && m.done / m.tot < 0.7).sort((a, b) => a.done / a.tot - b.done / b.tot).slice(0, 5);
+  const habRows = habits.map((h) => ({ h, n: past.filter((s) => (s.rec.habits || {})[h.id]).length }));
+  const togB = (k, bid) => setDayFor && setDayFor(k, (d) => ({ ...d, rt: { ...d.rt || {}, b: { ...(d.rt || {}).b || {}, [bid]: !((d.rt || {}).b || {})[bid] } } }));
+  const togT = (k) => setDayFor && setDayFor(k, (d) => { const on = !d.workoutDone; return { ...d, workoutDone: on, habits: { ...d.habits || {}, h_gym: on } }; });
+  const togH = (k, hid) => setDayFor && setDayFor(k, (d) => ({ ...d, habits: { ...d.habits || {}, [hid]: !(d.habits || {})[hid] } }));
+  const togM = (k, mid) => setDayFor && setDayFor(k, (d) => { const mp = d.mplan || {}; const cur = mp[mid] || {}; const nx = !cur.done ? { done: true, own: false } : !cur.own ? { done: true, own: true } : { done: false, own: false }; return { ...d, mplan: { ...mp, [mid]: { ...cur, ...nx } } }; });
+  const dLbl = (k) => { const d = new Date(k + "T12:00:00"); return ["Nd", "Pn", "Wt", "Śr", "Cz", "Pt", "Sb"][d.getDay()] + " " + d.getDate() + "." + (d.getMonth() + 1); };
+  const cell = { fontSize: 11.5, fontVariantNumeric: "tabular-nums", textAlign: "center" };
+  return React.createElement("div", null,
+    React.createElement("div", { style: sectionTitle }, "Tydzień wstecz — dzień po dniu"),
+    React.createElement(Card, { pad: 10 },
+      React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1.5fr 1fr 1fr 1fr 1fr .6fr", gap: 4, fontSize: 10, fontWeight: 800, color: "var(--faint)", textTransform: "uppercase", letterSpacing: ".05em", padding: "0 2px 6px" } },
+        React.createElement("div", null, "Dzień"), React.createElement("div", { style: cell }, "Plan"), React.createElement("div", { style: cell }, "Nawyki"), React.createElement("div", { style: cell }, "Kcal"), React.createElement("div", { style: cell }, "Sen"), React.createElement("div", { style: cell }, "\u{1F3CB}")),
+      st.map((s) => {
+        const pP = pc(s.planDone, s.planTot), pH = pc(s.habDone, habits.length);
+        const kc = s.ev ? Math.round(s.ev.total.kcal) : 0, kP = s.ev && s.ev.planned.kcal ? pc(s.ev.total.kcal, s.ev.planned.kcal) : 0;
+        const isO = open === s.k;
+        return React.createElement("div", { key: s.k, style: { borderTop: "1px solid var(--line)" } },
+          React.createElement("div", { onClick: () => setOpen(isO ? null : s.k), style: { display: "grid", gridTemplateColumns: "1.5fr 1fr 1fr 1fr 1fr .6fr", gap: 4, alignItems: "center", padding: "9px 2px", cursor: "pointer" } },
+            React.createElement("div", null, React.createElement("div", { style: { fontSize: 12.5, fontWeight: 800 } }, (isO ? "▾ " : "▸ ") + (s.k === tk ? "Dziś" : dLbl(s.k))), React.createElement("div", { style: { fontSize: 10, color: "var(--faint)" } }, s.shift || "")),
+            React.createElement("div", { style: { ...cell, color: clr(pP), fontWeight: 800 } }, s.planTot ? pP + "%" : "—"),
+            React.createElement("div", { style: { ...cell, color: clr(pH), fontWeight: 800 } }, `${s.habDone}/${habits.length}`),
+            React.createElement("div", { style: { ...cell, color: kc ? (kP >= 90 && kP <= 110 ? "var(--green2)" : "var(--amber)") : "var(--faint)" } }, kc ? `${kP}%` : "—"),
+            React.createElement("div", { style: { ...cell, color: s.sleepH ? (s.sleepH >= 7 ? "var(--green2)" : "var(--amber)") : "var(--faint)" } }, s.sleepH ? s.sleepH.toFixed(1) + "h" : "—"),
+            React.createElement("div", { onClick: (e) => { e.stopPropagation(); togT(s.k); }, style: { ...cell, cursor: "pointer", fontSize: 14 } }, s.train ? "✅" : "⬜")),
+          isO && React.createElement("div", { style: { padding: "2px 4px 12px", fontSize: 12.5 } },
+            React.createElement("div", { style: { fontSize: 11, fontWeight: 800, color: "var(--gold2)", margin: "4px 0" } }, `PLAN DNIA · ${s.planDone}/${s.planTot} · tapnij, żeby poprawić`),
+            s.rows.length === 0 && React.createElement("div", { style: { color: "var(--faint)" } }, "Brak pozycji."),
+            s.rows.slice().sort((a, b) => a.i.t0 - b.i.t0).map(({ i, done }, n) => React.createElement("div", { key: n, onClick: () => i.kind === "block" ? togB(s.k, i.bid) : i.kind === "meal" ? togM(s.k, i.mid) : null, style: { display: "flex", gap: 8, padding: "4px 0", cursor: i.kind === "block" || i.kind === "meal" ? "pointer" : "default", color: done ? "var(--muted)" : "var(--text)" } },
+              React.createElement("span", { style: { width: 40, color: "var(--faint)", fontVariantNumeric: "tabular-nums" } }, m2hm(i.t0)),
+              React.createElement("span", null, done ? "✅" : "❌"),
+              React.createElement("span", { style: { flex: 1 } }, i.title, i.kind === "meal" && i.own ? " · coś innego" : ""))),
+            React.createElement("div", { style: { fontSize: 11, fontWeight: 800, color: "var(--gold2)", margin: "10px 0 4px" } }, "NAWYKI · tapnij, żeby poprawić"),
+            React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 } }, habits.map((h) => { const on = !!(s.rec.habits || {})[h.id]; return React.createElement("button", { key: h.id, onClick: () => togH(s.k, h.id), style: { padding: "5px 9px", borderRadius: 9, border: "1px solid " + (on ? "rgba(35,198,111,.5)" : "var(--line2)"), background: on ? "rgba(35,198,111,.15)" : "var(--surface2)", color: "var(--text)", fontSize: 11.5, fontWeight: 700, cursor: "pointer" } }, (on ? "✅ " : "⬜ ") + (h.name || h.title || h.id)); })),
+            React.createElement("div", { style: { fontSize: 11, fontWeight: 800, color: "var(--gold2)", margin: "10px 0 4px" } }, "DIETA"),
+            s.ev ? React.createElement("div", null,
+              React.createElement("div", null, `${Math.round(s.ev.total.kcal)} / ${Math.round(s.ev.planned.kcal)} kcal · B ${Math.round(s.ev.total.p)} g (cel ${Math.round(s.ev.planned.p * 0.9)}+) · W ${Math.round(s.ev.total.c)} g · T ${Math.round(s.ev.total.f)} g`),
+              React.createElement("div", { style: { color: "var(--muted)", marginTop: 3 } }, s.ev.rules.map((r) => (r.ok ? "✅ " : "❌ ") + r.label.replace(/ \(.*\)/, "")).join(" · ")),
+              (s.rec.food || []).length > 0 && React.createElement("div", { style: { color: "var(--faint)", marginTop: 4, fontSize: 11.5 } }, "Wpisane: ", (s.rec.food || []).map((f) => `${f.name || f.n || "?"}${f.g ? " " + f.g + "g" : ""} (${Math.round(+f.kcal || 0)})`).join(", "))) : React.createElement("div", { style: { color: "var(--faint)" } }, "Brak danych."),
+            React.createElement("div", { style: { fontSize: 11, fontWeight: 800, color: "var(--gold2)", margin: "10px 0 4px" } }, "SEN"),
+            React.createElement("div", null, s.sleepH ? `${s.sleepH.toFixed(1)} h snu` : "brak wpisu snu", s.wake ? ` · pobudka ${s.wake}` : "", (s.rec.mplan || {}).sleep ? ` · sen od ${(s.rec.mplan || {}).sleep}` : "")));
+      })),
+    React.createElement("div", { style: sectionTitle }, `Gdzie przeciekasz (${nPast} dni)`),
+    React.createElement(Card, null,
+      leaks.length === 0 ? React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)" } }, "Nic nie spada poniżej 70%. Podnieś poprzeczkę.") :
+        leaks.map((l) => React.createElement("div", { key: l.name, style: { display: "flex", justifyContent: "space-between", padding: "6px 0", borderTop: "1px solid var(--line)", fontSize: 13 } }, React.createElement("span", null, l.name), React.createElement("b", { style: { color: clr(pc(l.done, l.tot)) } }, `${l.done}/${l.tot}`))),
+      React.createElement("div", { style: { fontSize: 11, fontWeight: 800, color: "var(--gold2)", margin: "12px 0 4px" } }, `NAWYKI — ILE DNI NA ${nPast}`),
+      habRows.map(({ h, n }) => React.createElement("div", { key: h.id, style: { display: "flex", justifyContent: "space-between", padding: "4px 0", fontSize: 12.5 } }, React.createElement("span", null, h.name || h.title || h.id), React.createElement("b", { style: { color: clr(pc(n, nPast)) } }, `${n}/${nPast}`)))));
+}
+function WeeklyReview({ daily, habits, measures, finance, weekFocus, setWeekFocus, profile, events, tasks, diet, setDayFor }) {
     const [txt, setTxt] = useState("");
     const pad2 = (n) => String(n).padStart(2, "0");
-    const keyOf = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
     const today = new Date();
-    const days = [];
-    for (let i = 6; i >= 0; i--) {
-        const d = new Date(today);
-        d.setDate(today.getDate() - i);
-        days.push(keyOf(d));
-    }
+    // Tydzień Pn–Nd; w poniedziałek domyślnie pokazuje zamknięty poprzedni tydzień
+    const [wOff, setWOff] = useState(today.getDay() === 1 ? -1 : 0);
+    const mon0 = addDays(todayKey(), -((today.getDay() + 6) % 7));
+    const mon = addDays(mon0, 7 * wOff);
+    const days = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(mon, i));
+    const tkR = todayKey();
+    const daysPast = days.filter((k) => k <= tkR);
+    const wLbl = (k) => { const d = new Date(k + "T12:00:00"); return d.getDate() + "." + pad2(d.getMonth() + 1); };
     const habTot = habits.length;
     const habPcts = days.map((k) => { const dv = daily[k]; if (!dv || !dv.habits)
         return null; return habTot ? habits.filter((h) => (dv.habits || {})[h.id]).length / habTot : 0; }).filter((v) => v != null);
     const habAvg = habPcts.length ? Math.round(habPcts.reduce((a, b) => a + b, 0) / habPcts.length * 100) : 0;
     const trainDays = days.filter((k) => daily[k] && daily[k].workoutDone).length;
     const loggedDays = days.filter((k) => daily[k]).length;
+    const fresh = profile && profile.freshStart;
+    const wiped = fresh && days[0] < fresh;
     const pts = (measures || []).filter((m) => m.weight > 0).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
     let wRate = null, wLast = null;
     if (pts.length >= 2) {
@@ -8091,7 +8185,7 @@ function WeeklyReview({ daily, habits, measures, finance, weekFocus, setWeekFocu
     }
     const weekSet = new Set(days);
     const weekSpent = (finance.tx || []).filter((t) => t.type === "expense" && weekSet.has((t.date || "").slice(0, 10))).reduce((a, b) => a + b.amount, 0);
-    const month = `${today.getFullYear()}-${pad2(today.getMonth() + 1)}`;
+    const month = days[6].slice(0, 7);
     const monSpent = (finance.tx || []).filter((t) => t.type === "expense" && (t.date || "").slice(0, 7) === month).reduce((a, b) => a + b.amount, 0);
     const budget = (finance.cats || []).reduce((a, c) => a + Math.round((finance.capital || 0) * (c.pct || 0) / 100), 0);
     const focus = weekFocus || [];
@@ -8099,7 +8193,7 @@ function WeeklyReview({ daily, habits, measures, finance, weekFocus, setWeekFocu
         return; setWeekFocus((s) => [...(s || []), { id: uid(), text: t, done: false }]); setTxt(""); buzz(8); };
     const toggleF = (id) => setWeekFocus((s) => (s || []).map((f) => (f.id === id ? { ...f, done: !f.done } : f)));
     const delF = (id) => setWeekFocus((s) => (s || []).filter((f) => f.id !== id));
-    const verdict = habAvg >= 80 && trainDays >= 3 ? "Mocny tydzień 🔥" : habAvg >= 55 ? "Solidny tydzień, jest co podkręcić" : "Słabszy tydzień — reset zaczyna się teraz";
+    const verdict = habAvg >= 80 && trainDays >= 5 ? "Mocny tydzień 🔥" : habAvg >= 55 ? "Solidny tydzień, jest co podkręcić" : "Słabszy tydzień — reset zaczyna się teraz";
     const Metric = ({ label, value, sub, color }) => (React.createElement("div", { style: { background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 14, padding: "14px 12px" } },
         React.createElement("div", { style: { fontFamily: "var(--display)", fontWeight: 800, fontSize: 22, color: color || "var(--text)" } }, value),
         React.createElement("div", { style: { fontSize: 12, fontWeight: 600, marginTop: 2 } }, label),
@@ -8108,13 +8202,19 @@ function WeeklyReview({ daily, habits, measures, finance, weekFocus, setWeekFocu
         React.createElement("header", { style: { paddingTop: 26 } },
             React.createElement("h1", { style: { margin: 0, fontFamily: "var(--display)", fontSize: 27, fontWeight: 800, letterSpacing: "-.03em" } }, "Przegl\u0105d tygodnia"),
             React.createElement("div", { style: { color: "var(--muted)", fontSize: 13, marginTop: 2 } },
-                "Ostatnie 7 dni \u00B7 ",
-                verdict)),
+                wOff === 0 ? "Ten tydzień · " : wOff === -1 ? "Poprzedni tydzień · " : "",
+                verdict),
+            React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 10 } },
+                React.createElement("button", { onClick: () => setWOff(wOff - 1), style: { ...iconBtn, width: 32, height: 32 } }, "‹"),
+                React.createElement("div", { style: { fontWeight: 800, fontSize: 14 } }, `Pn ${wLbl(days[0])} – Nd ${wLbl(days[6])}`),
+                React.createElement("button", { onClick: () => wOff < 0 && setWOff(wOff + 1), disabled: wOff >= 0, style: { ...iconBtn, width: 32, height: 32, opacity: wOff >= 0 ? 0.35 : 1 } }, "›")),
+            wiped && React.createElement("div", { style: { marginTop: 10, fontSize: 12, lineHeight: 1.45, padding: "9px 11px", borderRadius: 11, background: "rgba(245,181,61,.10)", border: "1px solid rgba(245,181,61,.35)" } }, `Dane sprzed ${wLbl(fresh)} wyzerował „reset statystyk”. Treningi z tych dni dopisz ręcznie: tapnij ⬜ w kolumnie 🏋 na liście poniżej.`)),
         React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 } },
-            React.createElement(Metric, { label: "Nawyki (\u015Brednia)", value: `${habAvg}%`, sub: `${loggedDays}/7 dni z wpisem`, color: habAvg >= 70 ? "var(--green2)" : "var(--amber)" }),
-            React.createElement(Metric, { label: "Treningi", value: `${trainDays}`, sub: "cel ~3/tydz", color: trainDays >= 3 ? "var(--green2)" : "var(--amber)" }),
+            React.createElement(Metric, { label: "Nawyki (\u015Brednia)", value: `${habAvg}%`, sub: `${loggedDays}/${daysPast.length} dni z wpisem`, color: habAvg >= 70 ? "var(--green2)" : "var(--amber)" }),
+            React.createElement(Metric, { label: "Treningi", value: `${trainDays}`, sub: "cel 5/tydz", color: trainDays >= 5 ? "var(--green2)" : trainDays >= 3 ? "var(--amber)" : "var(--red)" }),
             React.createElement(Metric, { label: "Trend wagi", value: wRate == null ? "—" : `${wRate >= 0 ? "+" : ""}${wRate.toFixed(2)}`, sub: wRate == null ? "zapisz 2× wagę" : `kg/tydz · ${wLast} kg`, color: wRate == null ? "var(--muted)" : (wRate > 0.5 ? "var(--amber)" : wRate < 0.1 ? "var(--blue)" : "var(--green2)") }),
             React.createElement(Metric, { label: "Wydatki (7 dni)", value: eur(weekSpent), sub: budget ? `mies. ${eur(monSpent)} / ${eur(budget)}` : "—", color: "var(--text)" })),
+        events && React.createElement(WeekBack, { daily, habits, events, tasks: tasks || { items: [] }, diet, setDayFor, days }),
         React.createElement("div", { style: sectionTitle }, "Priorytety na nowy tydzie\u0144"),
         React.createElement(Card, null,
             focus.length === 0 && React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", lineHeight: 1.5, marginBottom: 12 } }, "Wybierz 1\u20133 rzeczy, na kt\u00F3rych skupisz si\u0119 w nadchodz\u0105cym tygodniu. Ma\u0142o = realne do zrobienia."),
