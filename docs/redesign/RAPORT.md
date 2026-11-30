@@ -3,7 +3,7 @@
 ## Co zrobione
 - **Kolory i typografia (jedno źródło prawdy: zmienne CSS w `.mp-root`)**: tło #0A0F0D, karty #121A16 / #18221D, szmaragd #10B981 jako primary, złoto #D4A537 (`--prize`) tylko na serię i rekordy, czerwień #EF4444, bursztyn #F59E0B, akcenty modułów (`--sleep`, `--train`, `--food`, `--biz`, `--mind`). Inter z cyframi tabularnymi, nagłówki semibold/700.
 - **Nawigacja 5 sekcji**: Dziś · Plan · Ciało · Biznes · Głowa + centralny przycisk „+” (szybkie dodanie: posiłek, trening, notatka, raport dnia). Sekcje z kilkoma ekranami mają podzakładki (pigułki) u góry.
-  - Plan: Plan dnia, Kalendarz, Zadania · Ciało: Trening, Żywienie, Sen · Biznes: BiznesPlan, Finanse, Trading · Głowa: Nawyki, Druga Głowa, Rozwój.
+  - Plan: Plan dnia, Kalendarz, Zadania · Ciało: Trening, Żywienie, Sen · Biznes: BiznesPlan, Finanse, Trading · Głowa: Nawyki, Druga Głowa, Odporność, Medytacja · Rozwój (6. sekcja, od v117): Rozwój, Ścieżka, Książki, Charyzma, Głos i postawa.
   - Pozostałe ekrany (Generator zmian, Alarmy, Książki, Odporność, Przegląd tygodnia…) — jak dotąd przez Rozwój, a teraz też przez **Ctrl+K**.
 - **Desktop**: boczne menu z podświetleniem aktywnej sekcji, przycisk „Dodaj”, wyszukiwarka Ctrl+K.
 - **Dziś (nowy ekran)**: pierścień „wynik dnia” (% odhaczonego planu, licznik animowany), seria dni z planem ≥ 80% na złoto (od „świeżego startu”, rekord serii = złoty glow), typ zmiany, karta „Teraz / Następne” z odliczaniem i przyciskiem „Zrobione” (odhacza zadanie / blok / posiłek, wibracja, pierścień rośnie), czerwony pasek „X po czasie”, 3 mini-KPI: Sen, Trening, Makro.

@@ -1813,7 +1813,7 @@ export default function App() {
                 const Ic = n.icon;
                 const on = curSec === n.id;
                 return React.createElement(React.Fragment, { key: n.id },
-                    idx === 2 && React.createElement("button", { className: "mp-fab", "aria-label": "Szybko dodaj", onClick: () => { buzz(8); setQaOpen(true); } }, React.createElement(Plus, { size: 26, strokeWidth: 2.2 }), React.createElement("span", null, "Dodaj")),
+                    idx === 3 && React.createElement("button", { className: "mp-fab", "aria-label": "Szybko dodaj", onClick: () => { buzz(8); setQaOpen(true); } }, React.createElement(Plus, { size: 26, strokeWidth: 2.2 }), React.createElement("span", null, "Dodaj")),
                     React.createElement("button", { className: "mp-navbtn" + (on ? " on" : ""), onClick: () => { buzz(5); setTab(n.tabs[0][0]); } },
                         React.createElement(Ic, { size: 20, strokeWidth: on ? 2 : 1.5 }),
                         React.createElement("span", null, n.label)));
@@ -1825,7 +1825,8 @@ const SECTIONS = [
   { id: "plan", label: "Plan", icon: CalendarDays, tabs: [["plan", "Plan dnia"], ["cal", "Kalendarz"], ["tasks", "Zadania"], ["shifts", "Zmiany"], ["alarms", "Alarmy"], ["review", "Przegląd tygodnia"]] },
   { id: "body", label: "Ciało", icon: Dumbbell, tabs: [["train", "Trening"], ["diet", "Żywienie"], ["sleep", "Sen"], ["health", "Zdrowie"], ["looksmax", "Looksmax"], ["testo", "Testosteron"]] },
   { id: "biz", label: "Biznes", icon: Target, tabs: [["bizplan", "BiznesPlan"], ["money", "Finanse"], ["trade", "Trading"], ["saas", "SaaS"], ["cel", "Cel"], ["brama", "Brama wyjścia"], ["aitools", "Narzędzia AI"]] },
-  { id: "head", label: "Głowa", icon: Sparkles, tabs: [["habits", "Nawyki"], ["ai", "Druga Głowa"], ["rozwoj", "Rozwój"], ["resilience", "Odporność"], ["medytacja", "Medytacja"], ["charisma", "Charyzma"], ["glos", "Głos i postawa"], ["books", "Książki"], ["devpath", "Ścieżka"]] },
+  { id: "head", label: "Głowa", icon: Sparkles, tabs: [["habits", "Nawyki"], ["ai", "Druga Głowa"], ["resilience", "Odporność"], ["medytacja", "Medytacja"]] },
+  { id: "dev", label: "Rozwój", icon: TrendingUp, tabs: [["rozwoj", "Rozwój"], ["devpath", "Ścieżka"], ["books", "Książki"], ["charisma", "Charyzma"], ["glos", "Głos i postawa"]] },
 ];
 const SECTION_TABS = SECTIONS.flatMap((s) => s.tabs.map(([id]) => id));
 const sectionOf = (tab) => (SECTIONS.find((s) => s.tabs.some(([id]) => id === tab)) || SECTIONS[4]).id;
@@ -8082,11 +8083,11 @@ const CSS = `
 
 .mp-root [style*="font-weight: 800"]{font-weight:700 !important;}
 .mp-root h1{letter-spacing:-.025em;}
-.mp-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:460px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);align-items:end;
+.mp-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:460px;margin:0 auto;display:grid;grid-template-columns:repeat(7,1fr);align-items:end;
   padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:rgba(10,15,13,.86);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);border-top:1px solid var(--line);}
 .mp-nav .mp-cmdk-btn{display:none;}
 .mp-navbtn{background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 5px;min-height:48px;color:var(--faint);position:relative;}
-.mp-navbtn span{font-size:10.5px;font-weight:500;}
+.mp-navbtn span{font-size:10px;font-weight:500;white-space:nowrap;}
 .mp-navbtn.on{color:var(--text);}
 .mp-navbtn.on::before{content:"";position:absolute;top:-6px;left:28%;right:28%;height:2px;border-radius:2px;background:var(--green);}
 .mp-fab{border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;color:var(--muted);padding:0 0 5px;}
