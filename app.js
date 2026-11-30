@@ -623,40 +623,65 @@ function SyncPanel() {
 
 const PPL = (id, name, sub, ex) => ({ id, group: "Plan PPL", name: `${name} \u2014 ${sub}`, short: name, ex });
 const E = (id, n, s, r, sug, rest, extra) => ({ id, n, s, r, sug, rest, ...extra || {} });
+// Program PPL 12 tyg. (30.11.2026): sesje S (siła) i O (objętość) na zmianę, RIR zamiast upadku. Id głównych ćwiczeń zachowane — historia i rekordy zostają.
+const MOB = (id, n, note) => E(id, n, 1, "5–8 min", [0, 0], 0, { mode: "c", note });
 const WORKOUTS_PPL = [
-  PPL("ppl_push", "Push", "klatka \xB7 barki \xB7 triceps \xB7 szyja prz\xF3d", [
-    E("pu0", "Mobilno\u015B\u0107: barki + odcinek piersiowy", 1, "5 min", [0, 0], 0, { mode: "c", note: "Kr\u0105\u017Cenia ramion, band dislocates, rotacje T-spine, rozci\u0105ganie piersiowych przy \u015Bcianie" }),
-    E("pu1", "Wyciskanie sztangi le\u017C\u0105c", 4, "4\u20136 \xB7 RPE 7\u20138", [180, 240], 210, { tag: "SI\u0141A" }),
-    E("pu2", "Wyciskanie \u017Co\u0142nierskie stoj\u0105c (OHP)", 3, "6\u20138 \xB7 RPE 8", [150, 180], 150),
-    E("pu3", "Wyciskanie hantli na skosie", 3, "8\u201312 \xB7 RPE 8", [120, 120], 120, { tag: "MASA" }),
-    E("pu4", "Wznosy bokiem (hantle)", 3, "12\u201315 \xB7 RPE 8\u20139", [60, 90], 75),
-    E("pu5", "Prostowanie ramion na wyci\u0105gu", 3, "10\u201312 \xB7 RPE 8\u20139", [60, 90], 75),
-    E("pu6", "Szyja: zginanie le\u017C\u0105c na plecach (talerz na czole)", 2, "15\u201320 \xB7 wolno", [60, 60], 60, { tag: "SZYJA", note: "Lekko (g\u0142owa / 1,25\u20132,5 kg), pe\u0142na kontrola, bez szarpania" }),
-    E("pu7", "Mobilno\u015B\u0107 ko\u0144cowa: klatka, triceps, pozycja dziecka", 1, "5 min", [0, 0], 0, { mode: "c" })
+  PPL("ppl_push", "Push S", "siła · klatka · barki · triceps", [
+    MOB("pu0", "Rozgrzewka + mobilność barków", "Przekładanie gumy za głowę 2×10, otwieranie odcinka piersiowego 8/str., pompki łopatkowe 10"),
+    E("pu1", "Wyciskanie sztangi leżąc", 4, "4 · RIR 2", [180, 180], 180, { tag: "SIŁA", note: "Start: 65 kg. Łopatki ściągnięte, stopy wbite w podłogę. +2,5 kg co sesję przy RIR ≥ 2", yt: "wyciskanie sztangi leżąc technika" }),
+    E("pu2", "Wyciskanie żołnierskie stojąc (OHP)", 3, "6 · RIR 2", [150, 150], 150, { note: "Start: 37,5 kg. Pośladki napięte, sztanga blisko twarzy", yt: "overhead press technika" }),
+    E("pu3", "Wyciskanie hantli na skosie (30°)", 3, "8–10 · RIR 1–2", [120, 120], 120, { tag: "MASA", note: "Start: 2×22 kg", yt: "wyciskanie hantli na skosie technika" }),
+    E("pu4", "Wznosy bokiem (hantle)", 4, "12–15 · RIR 1", [75, 75], 75, { note: "Prowadzi łokieć, bez bujania", yt: "wznosy bokiem technika" }),
+    E("pu5", "Prostowanie ramion nad głową (linka/hantel)", 3, "10–12 · RIR 1", [90, 90], 90, { note: "Pełne rozciągnięcie", yt: "overhead triceps extension technika" }),
+    MOB("pu7", "Postawa: rozciąganie klatki w futrynie + rozciąganie gumy", "2×45 s w futrynie, 2×20 rozciąganie gumy przed sobą")
   ]),
-  PPL("ppl_pull", "Pull", "plecy \xB7 biceps \xB7 przedramiona \xB7 szyja ty\u0142", [
-    E("pl0", "Mobilno\u015B\u0107: biodra + kr\u0119gos\u0142up", 1, "5 min", [0, 0], 0, { mode: "c", note: "Cat-cow, 90/90, hip hinge z kijem, zwis na dr\u0105\u017Cku 30 s" }),
-    E("pl1", "Martwy ci\u0105g (trap bar / klasyczny)", 3, "3\u20135 \xB7 RPE 7\u20138", [180, 240], 240, { tag: "SI\u0141A" }),
-    E("pl2", "Podci\u0105ganie z obci\u0105\u017Ceniem", 4, "5\u20138 \xB7 RPE 8", [150, 180], 180),
-    E("pl3", "Wios\u0142owanie hantlem", 3, "8\u201312 \xB7 RPE 8", [120, 120], 120, { tag: "MASA" }),
-    E("pl4", "Face pull (postawa)", 3, "15 \xB7 RPE 7", [60, 60], 60),
-    E("pl5", "Uginanie m\u0142otkowe", 3, "10\u201312 \xB7 RPE 8\u20139", [60, 90], 75),
-    E("pl6", "Przedramiona: uginanie nadgarstk\xF3w (d\u0142onie w g\xF3r\u0119)", 2, "15\u201320", [45, 60], 60, { tag: "PRZEDRAMIONA" }),
-    E("pl7", "Przedramiona: prostowanie nadgarstk\xF3w (d\u0142onie w d\xF3\u0142)", 2, "15\u201320", [45, 60], 60, { tag: "PRZEDRAMIONA" }),
-    E("pl8", "Szyja: prostowanie le\u017C\u0105c na brzuchu (talerz z ty\u0142u g\u0142owy)", 2, "15\u201320 \xB7 wolno", [60, 60], 60, { tag: "SZYJA", note: "Lekko, powoli, pe\u0142na kontrola" }),
-    E("pl9", "Zwis na dr\u0105\u017Cku (chwyt + rozci\u0105gni\u0119cie kr\u0119gos\u0142upa)", 2, "max s", [60, 60], 60, { tag: "CHWYT" })
+  PPL("ppl_pull", "Pull S", "siła · plecy · biceps", [
+    MOB("pl0", "Rozgrzewka + mobilność kręgosłupa", "Koci grzbiet 10, zwis 2×30 s, przyciąganie gumy do twarzy 15"),
+    E("pl1", "Martwy ciąg (klasyczny / trap bar)", 4, "3 · RIR 2–3", [210, 210], 210, { tag: "SIŁA", note: "Start: 135 kg (po 3 latach przerwy — zapas jest celowy). Przy 198 cm trap bar oszczędza lędźwia", yt: "martwy ciąg technika" }),
+    E("pl2", "Podciąganie (z obciążeniem, gdy ≥ 8 czystych)", 4, "4–6 · RIR 2", [150, 150], 150, { note: "Start: masa ciała. Pełny zwis na dole", yt: "podciąganie na drążku technika" }),
+    E("pl3b", "Wiosłowanie z podparciem klatki", 3, "8–10 · RIR 1–2", [120, 120], 120, { tag: "MASA", note: "Sekunda pauzy na górze", yt: "chest supported row technika" }),
+    E("pl4", "Przyciąganie liny do twarzy (face pull)", 3, "15 · RIR 1", [60, 60], 60, { note: "Rotacja zewnętrzna barków", yt: "face pull technika" }),
+    E("pl4b", "Wznosy bokiem (dodatkowo na barki)", 2, "15 · RIR 1", [60, 60], 60, { yt: "wznosy bokiem technika" }),
+    E("pl5", "Uginanie młotkowe", 3, "10 · RIR 1", [75, 75], 75, { yt: "hammer curl technika" }),
+    MOB("pl9m", "Postawa: przeprost odcinka piersiowego na ławce", "2×8 powolnych powtórzeń")
   ]),
-  PPL("ppl_legs", "Legs", "nogi \xB7 core \xB7 chwyt \xB7 szyja boki", [
-    E("lg0", "Mobilno\u015B\u0107: kostki + biodra", 1, "5 min", [0, 0], 0, { mode: "c", note: "Kolano do \u015Bciany, couch stretch, przysiad z pauz\u0105 w dole 2\xD730 s" }),
-    E("lg1", "Przysiad ze sztang\u0105", 4, "4\u20136 \xB7 RPE 7\u20138", [180, 240], 210, { tag: "SI\u0141A" }),
-    E("lg2", "Rumu\u0144ski martwy ci\u0105g", 3, "6\u201310 \xB7 RPE 8", [120, 180], 150),
-    E("lg3", "Przysiad bu\u0142garski (na nog\u0119)", 3, "8\u201310 \xB7 RPE 8", [120, 120], 120, { tag: "MASA" }),
-    E("lg4", "Uginanie n\xF3g le\u017C\u0105c", 3, "10\u201312 \xB7 RPE 8\u20139", [90, 90], 90),
-    E("lg5", "Wspi\u0119cia na palce stoj\u0105c", 4, "10\u201315 \xB7 RPE 8\u20139", [60, 60], 60),
-    E("lg6", "Spacer farmera (chwyt \xB7 przedramiona \xB7 core)", 3, "40 m", [90, 90], 90, { tag: "CHWYT" }),
-    E("lg7", "Unoszenie n\xF3g w zwisie", 3, "10\u201312", [60, 60], 60),
-    E("lg8", "Szyja: boczne zginanie (le\u017C\u0105c na boku, na stron\u0119)", 2, "15 / strona \xB7 wolno", [60, 60], 60, { tag: "SZYJA", note: "Lekko, powoli \u2014 obie strony" }),
-    E("lg9", "Mobilno\u015B\u0107 ko\u0144cowa: biodra, dwug\u0142owe, \u0142ydki", 1, "5 min", [0, 0], 0, { mode: "c" })
+  PPL("ppl_legs", "Legs S", "siła · nogi · core", [
+    MOB("lg0", "Rozgrzewka + mobilność kostek i bioder", "Kolano do ściany 10/str., przysiad z hantlem 2×30 s, mostek biodrowy 15"),
+    E("lg1", "Przysiad ze sztangą", 4, "4 · RIR 2", [180, 180], 180, { tag: "SIŁA", note: "Start: 55 kg — technika najpierw. +5 kg co sesję, dopóki RIR ≥ 2. Podkładka pod pięty OK", yt: "przysiad ze sztangą technika" }),
+    E("lg2", "Rumuński martwy ciąg", 3, "6–8 · RIR 2", [150, 150], 150, { note: "Start: 80 kg. Biodra do tyłu, plecy proste", yt: "rumuński martwy ciąg technika" }),
+    E("lg3", "Przysiad bułgarski (na nogę)", 3, "8 · RIR 1–2", [90, 90], 90, { tag: "MASA", note: "Start: 2×12 kg", yt: "przysiad bułgarski technika" }),
+    E("lg5", "Wspięcia na palce stojąc", 4, "10–12 · RIR 1", [60, 60], 60, { note: "2 s pauzy w rozciągnięciu", yt: "wspięcia na palce technika" }),
+    E("lg7", "Unoszenie nóg w zwisie", 3, "10 · RIR 1", [60, 60], 60, { yt: "unoszenie nóg w zwisie technika" }),
+    MOB("lg9", "Postawa: rozciąganie zginaczy bioder przy kanapie", "2×45 s na stronę")
+  ]),
+  PPL("ppl_push_o", "Push O", "objętość · klatka · barki · triceps", [
+    MOB("po0", "Rozgrzewka + mobilność barków", "Przekładanie gumy 2×10, otwieranie odcinka piersiowego 8/str., pompki łopatkowe 10"),
+    E("pu2", "Wyciskanie żołnierskie stojąc (OHP)", 4, "4 · RIR 2", [180, 180], 180, { tag: "SIŁA", note: "Start: 40 kg", yt: "overhead press technika" }),
+    E("po2", "Dipy na poręczach", 3, "6–8 · RIR 2", [120, 120], 120, { note: "Start: masa ciała, lekko pochylony", yt: "dipy na poręczach technika" }),
+    E("po3", "Wyciskanie sztangi na skosie", 3, "8 · RIR 2", [120, 120], 120, { tag: "MASA", note: "Start: 47,5 kg", yt: "wyciskanie na skosie dodatnim technika" }),
+    E("po4", "Wznosy bokiem na wyciągu", 4, "15 · RIR 1", [60, 60], 60, { yt: "cable lateral raise technika" }),
+    E("po5", "Rozpiętki na linkach", 3, "12–15 · RIR 1", [75, 75], 75, { yt: "rozpiętki na bramie technika" }),
+    E("po6", "Prostowanie ramion na linie", 3, "12 · RIR 1", [60, 60], 60, { yt: "triceps pushdown lina technika" }),
+    MOB("po7", "Postawa: ślizgi rąk po ścianie", "2×12")
+  ]),
+  PPL("ppl_pull_o", "Pull O", "objętość · plecy · biceps", [
+    MOB("qo0", "Rozgrzewka + mobilność kręgosłupa", "Koci grzbiet 10, zwis 2×30 s, przyciąganie gumy 15"),
+    E("qo1", "Podciąganie z masą ciała", 4, "6–8 · RIR 1–2", [120, 120], 120, { yt: "podciąganie na drążku technika" }),
+    E("qo2", "Wiosłowanie sztangą z podłogi (Pendlay)", 4, "6 · RIR 2", [120, 120], 120, { tag: "SIŁA", note: "Start: 60 kg. Sztanga wraca na podłogę po każdym powtórzeniu", yt: "pendlay row technika" }),
+    E("pl3", "Wiosłowanie hantlem jednorącz", 3, "10–12 · RIR 1", [90, 90], 90, { tag: "MASA", note: "Start: 30 kg", yt: "wiosłowanie hantlem technika" }),
+    E("qo4", "Odwodzenie na tył barków", 3, "15 · RIR 1", [60, 60], 60, { yt: "reverse fly tylne aktony technika" }),
+    E("qo5", "Uginanie hantli na skosie", 3, "10–12 · RIR 1", [75, 75], 75, { yt: "incline dumbbell curl technika" }),
+    E("pl9", "Zwis na drążku", 2, "30–45 s", [60, 60], 60, { tag: "CHWYT", note: "Postawa + chwyt" })
+  ]),
+  PPL("ppl_legs_o", "Legs O", "objętość · nogi · core", [
+    MOB("lo0", "Rozgrzewka + mobilność kostek i bioder", "Kolano do ściany 10/str., przysiad z hantlem 2×30 s, mostek biodrowy 15"),
+    E("lo1", "Przysiad przedni / suwnica", 4, "6–8 · RIR 2", [150, 150], 150, { tag: "SIŁA", note: "Start: 40 kg (przedni) albo 100 kg (suwnica)", yt: "przysiad przedni technika" }),
+    E("lo2", "Hip thrust", 3, "8–10 · RIR 1–2", [120, 120], 120, { tag: "MASA", note: "Start: 70 kg", yt: "hip thrust technika" }),
+    E("lo3", "Wykroki chodzone (na nogę)", 3, "12 · RIR 1", [90, 90], 90, { note: "Start: 2×14 kg", yt: "wykroki chodzone technika" }),
+    E("lg4", "Uginanie nóg na maszynie", 3, "12 · RIR 1", [75, 75], 75, { yt: "uginanie nóg na maszynie technika" }),
+    E("lo5", "Wspięcia na palce siedząc", 4, "15 · RIR 1", [60, 60], 60, { yt: "seated calf raise technika" }),
+    E("lo6", "Kółko do brzucha / Pallof press", 3, "10 · RIR 1", [60, 60], 60, { yt: "ab wheel technika" }),
+    MOB("lo7", "Postawa: przysiad kozacki", "2×8 na stronę")
   ])
 ];
 const PPL_IDS = WORKOUTS_PPL.map((w) => w.id);
@@ -707,10 +732,11 @@ function RestEditor({ ex }) {
     restStore.subs.add(f);
     return () => restStore.subs.delete(f);
   }, []);
-  if (ex.mode === "c" || !ex.sug) return ex.note ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--faint)", margin: "-4px 0 10px", lineHeight: 1.4 } }, ex.note) : null;
+  const yt = ex.yt ? /* @__PURE__ */ React.createElement("a", { href: "https://www.youtube.com/results?search_query=" + encodeURIComponent(ex.yt), target: "_blank", rel: "noopener", style: { display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 600, color: "var(--green2)", textDecoration: "none", padding: "6px 10px", borderRadius: 10, background: "rgba(16,185,129,.10)", border: "1px solid rgba(16,185,129,.3)", margin: "0 0 10px" } }, "\u25B6 Technika (wideo)") : null;
+  if (ex.mode === "c" || !ex.sug) return ex.note || yt ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--faint)", margin: "-4px 0 10px", lineHeight: 1.4 } }, yt, yt && ex.note ? React.createElement("br") : null, ex.note) : null;
   const r = restOf(ex);
   const custom = restStore.v[ex.id] != null;
-  return /* @__PURE__ */ React.createElement("div", { style: { margin: "-2px 0 11px" } }, ex.note && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--faint)", marginBottom: 8, lineHeight: 1.4 } }, ex.note), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", borderRadius: 11, background: "var(--surface2)", border: "1px solid var(--line)" } }, /* @__PURE__ */ React.createElement(TimerIcon, { size: 14, color: "var(--muted)" }), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: "var(--faint)" } }, "Sugerowana przerwa: ", fmtRange(ex.sug)), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, fontWeight: 700, color: custom ? "var(--gold2)" : "var(--text)" } }, "Twoja: ", fmtRest(r))), edit ? /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 5 } }, /* @__PURE__ */ React.createElement("button", { onClick: () => restStore.set(ex.id, r - 15), style: { ...timerBtn(), width: 38, height: 32 } }, /* @__PURE__ */ React.createElement(Minus, { size: 14 })), /* @__PURE__ */ React.createElement("button", { onClick: () => restStore.set(ex.id, r + 15), style: { ...timerBtn(), width: 38, height: 32 } }, /* @__PURE__ */ React.createElement(Plus, { size: 14 })), /* @__PURE__ */ React.createElement("button", { onClick: () => setEdit(false), style: { ...timerBtn(true), width: 38, height: 32 } }, /* @__PURE__ */ React.createElement(Check, { size: 14 }))) : /* @__PURE__ */ React.createElement("button", { onClick: () => setEdit(true), style: { ...timerBtn(), width: "auto", height: 32, padding: "0 10px", fontSize: 12, fontWeight: 700, display: "flex", alignItems: "center", gap: 4 } }, /* @__PURE__ */ React.createElement(Pencil, { size: 12 }), "Zmie\u0144")));
+  return /* @__PURE__ */ React.createElement("div", { style: { margin: "-2px 0 11px" } }, yt, ex.note && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--faint)", marginBottom: 8, lineHeight: 1.4 } }, ex.note), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", borderRadius: 11, background: "var(--surface2)", border: "1px solid var(--line)" } }, /* @__PURE__ */ React.createElement(TimerIcon, { size: 14, color: "var(--muted)" }), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: "var(--faint)" } }, "Sugerowana przerwa: ", fmtRange(ex.sug)), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, fontWeight: 700, color: custom ? "var(--gold2)" : "var(--text)" } }, "Twoja: ", fmtRest(r))), edit ? /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 5 } }, /* @__PURE__ */ React.createElement("button", { onClick: () => restStore.set(ex.id, r - 15), style: { ...timerBtn(), width: 38, height: 32 } }, /* @__PURE__ */ React.createElement(Minus, { size: 14 })), /* @__PURE__ */ React.createElement("button", { onClick: () => restStore.set(ex.id, r + 15), style: { ...timerBtn(), width: 38, height: 32 } }, /* @__PURE__ */ React.createElement(Plus, { size: 14 })), /* @__PURE__ */ React.createElement("button", { onClick: () => setEdit(false), style: { ...timerBtn(true), width: 38, height: 32 } }, /* @__PURE__ */ React.createElement(Check, { size: 14 }))) : /* @__PURE__ */ React.createElement("button", { onClick: () => setEdit(true), style: { ...timerBtn(), width: "auto", height: 32, padding: "0 10px", fontSize: 12, fontWeight: 700, display: "flex", alignItems: "center", gap: 4 } }, /* @__PURE__ */ React.createElement(Pencil, { size: 12 }), "Zmie\u0144")));
 }
 
 const WORKOUTS = WORKOUTS_PPL;
@@ -5106,7 +5132,7 @@ const dgExtraLines = (daily, diet) => {
     } catch (e) { }
     const tEv = evs[evs.length - 1];
     L.push(`DIETA (oceniaj WYLACZNIE makro, nie posilki ani produkty): dzis ${Math.round(tEv.total.kcal)}/${Math.round(tEv.planned.kcal)} kcal, bialko ${Math.round(tEv.total.p)}/${Math.round(tEv.planned.p)} g, tluszcz ${tEv.total.kcal ? Math.round(tEv.total.f * 9 / tEv.total.kcal * 100) : 0}% kalorii. ${tEv.macroOk ? "Makro OK." : "Brakuje: " + [tEv.brak.kcal ? tEv.brak.kcal + " kcal" : "", tEv.brak.p ? tEv.brak.p + " g bialka" : "", tEv.macroRules.find((r) => r.id === "fat" && !r.ok) ? "tluszczu (ponizej 50% kalorii)" : ""].filter(Boolean).join(", ") + "."} Dni z kompletnym makro w 7 dni: ${full}/7.`);
-    L.push(`TRENING: plan PPL (Push/Pull/Legs + mobilnosc, szyja, przedramiona). Nastepny w kolejce: ${(WORKOUTS_PPL.find((w2) => w2.id === nextPPL(daily)) || {}).short}.`);
+    L.push(`TRENING: plan PPL 12 tyg. (Push/Pull/Legs w wersji S = sila i O = objetosc na zmiane, RIR bez upadku, mobilnosc + postawa). Nastepny w kolejce: ${(WORKOUTS_PPL.find((w2) => w2.id === nextPPL(daily)) || {}).short}.`);
     const T = lsJSON("mp_trades_v1", null);
     if (T && (T.trades || []).length) {
       const since = days[0];
