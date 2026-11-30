@@ -464,7 +464,7 @@ const sync = {
       if (!this.cloud || !this.user || !DBG.ring.length || Date.now() - (this._dbgT || 0) < 20000) return;
       this._dbgT = Date.now();
       let used = 0; try { for (let i = 0; i < localStorage.length; i++) { const kk = localStorage.key(i); used += (kk.length + (localStorage.getItem(kk) || "").length) * 2; } } catch (e) { }
-      this.cloud.push([{ user_id: this.user.id, key: "mp_dbg_" + DBG.dev, value: { ver: "v109", lsKB: Math.round(used / 1024), memKeys: [...mem.keys()], ring: DBG.ring }, ts: Date.now() }]).catch(() => { });
+      this.cloud.push([{ user_id: this.user.id, key: "mp_dbg_" + DBG.dev, value: { ver: "v110", lsKB: Math.round(used / 1024), memKeys: [...mem.keys()], ring: DBG.ring }, ts: Date.now() }]).catch(() => { });
     } catch (e) { }
   },
   async pull() {
@@ -1899,6 +1899,7 @@ function sleepPlan(events, k, alarms, daily) {
     if (wake < end) wake = end;
   }
   if (!hardOn && firstEv != null && wake > firstEv - 45 && firstEv - 45 > 240) wake = firstEv - 45;
+  if (sl.planWake != null) wake = +sl.planWake; // pobudka ustalona z góry (np. późny sen poprzedniej nocy)
   const plannedWake = wake;
   if (sl.wake != null) wake = sl.wake;
   const buf = sleepBuf();
@@ -5519,7 +5520,7 @@ function DevHub({ setTab, profile, daily, habits, measures, medi, voiceLog, book
   const mset = new Set((medi || []).map((s) => s.date));
   const mStreak = streakOf((k) => mset.has(k));
   const vStreak = streakOf((k) => voiceLog && voiceLog[k] && (voiceLog[k].d || voiceLog[k].g || voiceLog[k].p));
-  const pts = (measures || []).filter((m) => m.weight > 0);
+  const pts = weightPts(measures, daily);
   const lastW = pts.length ? pts.slice().sort((a, b) => a.date < b.date ? 1 : -1)[0].weight : profile.weight;
   const bc = (books || []).length;
   const SECTIONS = [
@@ -7889,7 +7890,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 `;
 /* ═══════════════ WEIGHT TREND → korekta diety ═══════════════ */
 function WeightTrend({ measures, diet, setDiet, profile }) {
-    const pts = (measures || []).filter((m) => m.weight > 0).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
+    const pts = weightPts(measures, null);
     const adjust = (d) => setDiet((s) => ({ ...s, surplus: Math.round((s.surplus || 0) + d) }));
     if (pts.length < 2) {
         return (React.createElement(Card, { style: { marginTop: 12 } },
@@ -8064,6 +8065,14 @@ function PhotoTimeline({ photos, setPhotos }) {
             React.createElement("button", { onClick: () => del(view.id), style: { ...btnPrimary, marginTop: 14, background: "rgba(248,113,113,.12)", color: "var(--red)", border: "1px solid rgba(248,113,113,.3)" } }, "Usu\u0144 zdj\u0119cie"))))));
 }
 /* ═══════════════ PRZEGLĄD TYGODNIA ═══════════════ */
+/* Waga: pomiary + poranna waga z dziennika snu w Diecie (daily[k].mplan.weight) */
+function weightPts(measures, daily) {
+  const m = {};
+  (measures || []).forEach((x) => { if (+x.weight > 0 && x.date) m[x.date.slice(0, 10)] = { ...x, weight: +x.weight, date: x.date.slice(0, 10) }; });
+  const D = daily || lsJSON("mp_daily_v4", {});
+  Object.entries(D || {}).forEach(([d, dv]) => { const w = parseFloat(String(((dv || {}).mplan || {}).weight || "").replace(",", ".")); if (w > 0) m[d] = { ...(m[d] || {}), date: d, weight: w }; });
+  return Object.values(m).sort((a, b) => (a.date < b.date ? -1 : 1));
+}
 /* ═══════ TYDZIEŃ WSTECZ — plan dnia, nawyki, dieta, sen: dzień po dniu ═══════ */
 function weekDayStats(events, tasks, k, daily, habits, mult) {
   const rec = (daily || {})[k] || {};
@@ -8175,13 +8184,23 @@ function WeeklyReview({ daily, habits, measures, finance, weekFocus, setWeekFocu
     const loggedDays = days.filter((k) => daily[k]).length;
     const fresh = profile && profile.freshStart;
     const wiped = fresh && days[0] < fresh;
-    const pts = (measures || []).filter((m) => m.weight > 0).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
-    let wRate = null, wLast = null;
+    const _wFrom = addDays(days[6] < todayKey() ? days[6] : todayKey(), -13);
+    const pts = weightPts(measures, daily).filter((m) => m.date >= _wFrom && m.date <= days[6]);
+    let wRate = null, wLast = null, wSpan = 0, wDelta = null;
+    if (pts.length >= 1) wLast = pts[pts.length - 1].weight;
     if (pts.length >= 2) {
         const f = pts[0], l = pts[pts.length - 1];
-        wLast = l.weight;
-        const dd = Math.max(1, (new Date(l.date) - new Date(f.date)) / 86400000);
-        wRate = (l.weight - f.weight) / dd * 7;
+        wSpan = Math.round((new Date(l.date) - new Date(f.date)) / 86400000);
+        wDelta = l.weight - f.weight;
+        // trend dopiero z min. 4 dni — z dnia na dzień waga skacze o 1–2 kg samą wodą
+        if (wSpan >= 4) {
+            // regresja liniowa po wszystkich pomiarach
+            const x0 = new Date(f.date) / 86400000;
+            const X = pts.map((p) => new Date(p.date) / 86400000 - x0), Y = pts.map((p) => p.weight);
+            const mx = X.reduce((a, b) => a + b, 0) / X.length, my = Y.reduce((a, b) => a + b, 0) / Y.length;
+            const num = X.reduce((a, x, i) => a + (x - mx) * (Y[i] - my), 0), den = X.reduce((a, x) => a + (x - mx) ** 2, 0);
+            wRate = den ? num / den * 7 : null;
+        }
     }
     const weekSet = new Set(days);
     const weekSpent = (finance.tx || []).filter((t) => t.type === "expense" && weekSet.has((t.date || "").slice(0, 10))).reduce((a, b) => a + b.amount, 0);
@@ -8212,7 +8231,7 @@ function WeeklyReview({ daily, habits, measures, finance, weekFocus, setWeekFocu
         React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 } },
             React.createElement(Metric, { label: "Nawyki (\u015Brednia)", value: `${habAvg}%`, sub: `${loggedDays}/${daysPast.length} dni z wpisem`, color: habAvg >= 70 ? "var(--green2)" : "var(--amber)" }),
             React.createElement(Metric, { label: "Treningi", value: `${trainDays}`, sub: "cel 5/tydz", color: trainDays >= 5 ? "var(--green2)" : trainDays >= 3 ? "var(--amber)" : "var(--red)" }),
-            React.createElement(Metric, { label: "Trend wagi", value: wRate == null ? "—" : `${wRate >= 0 ? "+" : ""}${wRate.toFixed(2)}`, sub: wRate == null ? "zapisz 2× wagę" : `kg/tydz · ${wLast} kg`, color: wRate == null ? "var(--muted)" : (wRate > 0.5 ? "var(--amber)" : wRate < 0.1 ? "var(--blue)" : "var(--green2)") }),
+            React.createElement(Metric, { label: "Trend wagi", value: wRate != null ? `${wRate >= 0 ? "+" : ""}${wRate.toFixed(2)}` : wDelta != null ? `${wDelta >= 0 ? "+" : ""}${wDelta.toFixed(1)} kg` : wLast != null ? `${wLast} kg` : "—", sub: wRate != null ? `kg/tydz · ${pts.length} pomiar\u00F3w · teraz ${wLast} kg` : wDelta != null ? `w ${wSpan} ${wSpan === 1 ? "dzie\u0144" : "dni"} \u00B7 trend od 4 dni (woda skacze)` : wLast != null ? "1 pomiar \u2014 wa\u017C si\u0119 co rano" : "wpisuj porann\u0105 wag\u0119 w Diecie", color: wRate == null ? "var(--muted)" : (wRate > 0.5 ? "var(--amber)" : wRate < 0.1 ? "var(--blue)" : "var(--green2)") }),
             React.createElement(Metric, { label: "Wydatki (7 dni)", value: eur(weekSpent), sub: budget ? `mies. ${eur(monSpent)} / ${eur(budget)}` : "—", color: "var(--text)" })),
         events && React.createElement(WeekBack, { daily, habits, events, tasks: tasks || { items: [] }, diet, setDayFor, days }),
         React.createElement("div", { style: sectionTitle }, "Priorytety na nowy tydzie\u0144"),
@@ -8754,7 +8773,7 @@ function dgContext({ profile, daily, habits, measures, finance, diet, books, prs
     finance = finance || {}; daily = daily || {}; habits = habits || []; profile = profile || {};
         const L = [];
         L.push(`Wojciech, ${profile.height} cm, waga ${profile.weight} kg (cel ${profile.goal} kg, start ${profile.start} kg).`);
-        const pts = (measures || []).filter((m) => m.weight > 0).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
+        const pts = weightPts(measures, daily);
         if (pts.length >= 2) {
             const f = pts[0], l = pts[pts.length - 1];
             const dd = Math.max(1, (new Date(l.date) - new Date(f.date)) / 86400000);
