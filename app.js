@@ -1839,7 +1839,7 @@ export default function App() {
                 const Ic = n.icon;
                 const on = curSec === n.id;
                 return React.createElement(React.Fragment, { key: n.id },
-                    idx === 3 && React.createElement("button", { className: "mp-fab", "aria-label": "Szybko dodaj", onClick: () => { buzz(8); setQaOpen(true); } }, React.createElement(Plus, { size: 26, strokeWidth: 2.2 }), React.createElement("span", null, "Dodaj")),
+                    idx === 2 && React.createElement("button", { className: "mp-fab", "aria-label": "Szybko dodaj", onClick: () => { buzz(8); setQaOpen(true); } }, React.createElement(Plus, { size: 26, strokeWidth: 2.2 }), React.createElement("span", null, "Dodaj")),
                     React.createElement("button", { className: "mp-navbtn" + (on ? " on" : ""), onClick: () => { buzz(5); setTab(n.tabs[0][0]); } },
                         React.createElement(Ic, { size: 20, strokeWidth: on ? 2 : 1.5 }),
                         React.createElement("span", null, n.label)));
@@ -1847,22 +1847,34 @@ export default function App() {
 }
 /* ═══════════════ REDESIGN v2 (30.11.2026): sekcje, Dziś (wynik dnia), Sen, szybkie dodawanie, Ctrl+K ═══════════════ */
 const SECTIONS = [
-  { id: "home", label: "Dziś", icon: Sun, tabs: [["home", "Dziś"]] },
-  { id: "plan", label: "Plan", icon: CalendarDays, tabs: [["plan", "Plan dnia"], ["cal", "Kalendarz"], ["tasks", "Zadania"], ["shifts", "Zmiany"], ["alarms", "Alarmy"], ["review", "Przegląd tygodnia"]] },
-  { id: "body", label: "Ciało", icon: Dumbbell, tabs: [["train", "Trening"], ["diet", "Żywienie"], ["sleep", "Sen"], ["health", "Zdrowie"], ["looksmax", "Looksmax"], ["testo", "Testosteron"]] },
-  { id: "biz", label: "Biznes", icon: Target, tabs: [["bizplan", "BiznesPlan"], ["money", "Finanse"], ["trade", "Trading"], ["saas", "SaaS"], ["cel", "Cel"], ["brama", "Brama wyjścia"], ["aitools", "Narzędzia AI"]] },
-  { id: "head", label: "Głowa", icon: Sparkles, tabs: [["habits", "Nawyki"], ["ai", "Druga Głowa"], ["resilience", "Odporność"], ["medytacja", "Medytacja"]] },
-  { id: "dev", label: "Rozwój", icon: TrendingUp, tabs: [["rozwoj", "Rozwój"], ["devpath", "Ścieżka"], ["books", "Książki"], ["charisma", "Charyzma"], ["glos", "Głos i postawa"]] },
+  { id: "home", label: "Dziś", icon: Sun, tabs: [["home", "Dziś"], ["plan", "Plan dnia"], ["tasks", "Zadania"], ["cal", "Kalendarz"]] },
+  { id: "body", label: "Ciało", icon: Dumbbell, tabs: [["train", "Trening"], ["diet", "Żywienie"], ["sleep", "Sen"], ["health", "Wygląd i zdrowie"]] },
+  { id: "biz", label: "Kasa", icon: Wallet, tabs: [["cel", "SkupOS"], ["money", "Finanse"]] },
+  { id: "head", label: "Głowa", icon: Sparkles, tabs: [["habits", "Nawyki"], ["rozwoj", "Rozwój"]] },
 ];
-const SECTION_TABS = SECTIONS.flatMap((s) => s.tabs.map(([id]) => id));
-const sectionOf = (tab) => (SECTIONS.find((s) => s.tabs.some(([id]) => id === tab)) || SECTIONS[4]).id;
-const EXTRA_TABS = [];
+/* grupy: zakładka w menu → podzakładki (stare ekrany, dane bez zmian) */
+const TAB_GROUPS = {
+  health: [["health", "Zdrowie i pomiary"], ["looksmax", "Looksmax"], ["testo", "Testosteron"]],
+  cel: [["cel", "Sprzedaż"], ["saas", "Lejek i MRR"], ["bizplan", "BiznesPlan"]],
+  rozwoj: [["rozwoj", "Przegląd"], ["ai", "Druga Głowa"], ["books", "Książki"], ["devpath", "Ścieżka"], ["charisma", "Charyzma"], ["glos", "Głos"], ["resilience", "Odporność"], ["medytacja", "Medytacja"]],
+};
+const groupOf = (tab) => Object.keys(TAB_GROUPS).find((g) => TAB_GROUPS[g].some(([id]) => id === tab)) || null;
+const SECTION_TABS = [...SECTIONS.flatMap((s) => s.tabs.map(([id]) => id)), ...Object.values(TAB_GROUPS).flatMap((g) => g.map(([id]) => id))];
+const sectionOf = (tab) => { const t = groupOf(tab) || tab; return (SECTIONS.find((s) => s.tabs.some(([id]) => id === t)) || SECTIONS[0]).id; };
+/* poza menu, dostępne przez Szukaj (Ctrl+K) */
+const EXTRA_TABS = [["shifts", "Zmiany (tydzień)"], ["alarms", "Alarmy"], ["review", "Przegląd tygodnia"], ["trade", "Trading"], ["brama", "Brama wyjścia"], ["aitools", "Narzędzia AI"]];
 const noEmoji = (s) => String(s || "").replace(/^[\s\p{Extended_Pictographic}️‍☀-➿]+/u, "").trim();
 const fmtLeft = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + " min" : ""}`.trim() : `${m} min`);
 function SubTabs({ tab, setTab }) {
-  const sec = SECTIONS.find((s) => s.tabs.some(([id]) => id === tab));
-  if (!sec || sec.tabs.length < 2) return null;
-  return React.createElement("div", { className: "mp-subtabs noscroll" }, sec.tabs.map(([id, l]) => React.createElement("button", { key: id, className: id === tab ? "on" : "", onClick: () => { buzz(4); setTab(id); } }, l)));
+  const g = groupOf(tab);
+  const head = g || tab;
+  const sec = SECTIONS.find((s) => s.tabs.some(([id]) => id === head));
+  if (!sec) return null;
+  const pilot = g === "cel" ? Math.ceil((Date.UTC(2026, 11, 22) - Date.now()) / 864e5) : null;
+  return React.createElement(React.Fragment, null,
+    sec.tabs.length > 1 && React.createElement("div", { className: "mp-subtabs noscroll" }, sec.tabs.map(([id, l]) => React.createElement("button", { key: id, className: id === head ? "on" : "", onClick: () => { buzz(4); setTab(id); } }, l))),
+    g && React.createElement("div", { className: "mp-subtabs mp-subtabs2 noscroll" }, TAB_GROUPS[g].map(([id, l]) => React.createElement("button", { key: id, className: id === tab ? "on" : "", onClick: () => { buzz(4); setTab(id); } }, l))),
+    pilot != null && pilot >= 0 && React.createElement("div", { style: { marginTop: 10, padding: "10px 14px", borderRadius: 14, border: "1px solid rgba(16,185,129,.35)", background: "rgba(16,185,129,.07)", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 13.5 } }, React.createElement("span", { style: { fontWeight: 600 } }, "Pilotaż w 3 skupach"), React.createElement("span", { style: { color: "var(--green2)", fontWeight: 700, fontVariantNumeric: "tabular-nums" } }, pilot === 0 ? "dziś!" : `za ${pilot} ${pilot === 1 ? "dzień" : "dni"} · 22 gru`)));
 }
 function CountNum({ value, suffix = "" }) {
   const [v, setV] = useState(0);
@@ -2009,7 +2021,7 @@ function QuickAdd({ open, onClose, setTab, onReport }) {
 }
 function CmdK({ open, onClose, setTab }) {
   const [q, setQ] = useState("");
-  const all = [...SECTIONS.flatMap((s) => s.tabs.map(([id, l]) => [id, l, s.label])), ...EXTRA_TABS.map(([id, l]) => [id, l, "Więcej"])];
+  const all = [...SECTIONS.flatMap((s) => s.tabs.flatMap(([id, l]) => TAB_GROUPS[id] ? TAB_GROUPS[id].map(([gid, gl]) => [gid, gid === id ? l : gl, s.label]) : [[id, l, s.label]])), ...EXTRA_TABS.map(([id, l]) => [id, l, "Więcej"])];
   const list = all.filter(([, l, s]) => !q.trim() || (l + " " + s).toLowerCase().includes(q.trim().toLowerCase())).slice(0, 12);
   useEffect(() => { if (open) setQ(""); }, [open]);
   if (!open) return null;
@@ -8491,7 +8503,7 @@ const CSS = `
 
 .mp-root [style*="font-weight: 800"]{font-weight:700 !important;}
 .mp-root h1{letter-spacing:-.025em;}
-.mp-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:460px;margin:0 auto;display:grid;grid-template-columns:repeat(7,1fr);align-items:end;
+.mp-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:460px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;
   padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:rgba(10,15,13,.86);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);border-top:1px solid var(--line);}
 .mp-nav .mp-cmdk-btn{display:none;}
 .mp-navbtn{background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 5px;min-height:48px;color:var(--faint);position:relative;}
@@ -8503,6 +8515,7 @@ const CSS = `
 .mp-fab span{font-size:10.5px;font-weight:500;}
 .mp-subtabs{display:flex;gap:6px;overflow-x:auto;padding:16px 0 2px;margin:0 -2px;}
 .mp-subtabs button{flex:none;height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line2);background:transparent;color:var(--muted);font-size:13.5px;font-weight:600;cursor:pointer;}
+.mp-subtabs2{padding-top:8px;}.mp-subtabs2 button{height:32px;font-size:12.5px;padding:0 12px;}
 .mp-subtabs button.on{background:var(--surface2);color:var(--text);border-color:rgba(16,185,129,.45);}
 .mp-today{padding-top:6px;}
 .mp-hero{display:flex;align-items:center;gap:22px;margin-top:14px;padding:20px;border-radius:22px;background:linear-gradient(160deg,var(--surface2),var(--surface));border:1px solid var(--line);box-shadow:var(--shadow);}
