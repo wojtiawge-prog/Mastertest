@@ -464,7 +464,7 @@ const sync = {
       if (!this.cloud || !this.user || !DBG.ring.length || Date.now() - (this._dbgT || 0) < 20000) return;
       this._dbgT = Date.now();
       let used = 0; try { for (let i = 0; i < localStorage.length; i++) { const kk = localStorage.key(i); used += (kk.length + (localStorage.getItem(kk) || "").length) * 2; } } catch (e) { }
-      this.cloud.push([{ user_id: this.user.id, key: "mp_dbg_" + DBG.dev, value: { ver: "v111", lsKB: Math.round(used / 1024), memKeys: [...mem.keys()], ring: DBG.ring }, ts: Date.now() }]).catch(() => { });
+      this.cloud.push([{ user_id: this.user.id, key: "mp_dbg_" + DBG.dev, value: { ver: "v112", lsKB: Math.round(used / 1024), memKeys: [...mem.keys()], ring: DBG.ring }, ts: Date.now() }]).catch(() => { });
     } catch (e) { }
   },
   async pull() {
@@ -1258,6 +1258,23 @@ function PhoneAlarmCard({ cfg, todayShift, setToast }) {
 
 
 export default function App() {
+    // Automatyzacja iPhone: otwarcie ?alarmy=1 (np. z automatyzacji w Skrótach) → po synchronizacji wysyła alarmy na jutro/dziś do skrótu „MP Alarmy”
+    useEffect(() => {
+        let q = "";
+        try { q = window.location.search || ""; } catch (e) { }
+        if (!/[?&]alarmy=1/.test(q)) return;
+        const t = setTimeout(() => {
+            try {
+                const off = new Date().getHours() >= 15 ? 1 : 0;
+                const L = iosAlarmList(lsJSON("mp_alarms_v1", null) || HOME_DEF_ALARMS, lsJSON("mp_events_v1", []), off);
+                try { history.replaceState(null, "", window.location.pathname); } catch (e) { }
+                if (!L.items.length) return;
+                const text = L.items.map((x) => `${x.t}|${x.l}`).join(";");
+                window.location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent("MP Alarmy") + "&input=text&text=" + encodeURIComponent(text);
+            } catch (e) { }
+        }, 5000);
+        return () => clearTimeout(t);
+    }, []);
     const [ready, setReady] = useState(false);
     const [tab, setTab] = useState("home");
     const [profile, setProfile] = useState({ name: "", weight: 78, start: 78, goal: 88, height: 198, workoutGoal: 12, reminders: { affirm: { on: false, time: "08:00" }, save: { on: false, time: "20:00" }, briefing: { on: false, time: "07:00" } } });
