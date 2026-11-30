@@ -464,7 +464,7 @@ const sync = {
       if (!this.cloud || !this.user || !DBG.ring.length || Date.now() - (this._dbgT || 0) < 20000) return;
       this._dbgT = Date.now();
       let used = 0; try { for (let i = 0; i < localStorage.length; i++) { const kk = localStorage.key(i); used += (kk.length + (localStorage.getItem(kk) || "").length) * 2; } } catch (e) { }
-      this.cloud.push([{ user_id: this.user.id, key: "mp_dbg_" + DBG.dev, value: { ver: "v110", lsKB: Math.round(used / 1024), memKeys: [...mem.keys()], ring: DBG.ring }, ts: Date.now() }]).catch(() => { });
+      this.cloud.push([{ user_id: this.user.id, key: "mp_dbg_" + DBG.dev, value: { ver: "v111", lsKB: Math.round(used / 1024), memKeys: [...mem.keys()], ring: DBG.ring }, ts: Date.now() }]).catch(() => { });
     } catch (e) { }
   },
   async pull() {
@@ -7901,10 +7901,14 @@ function WeightTrend({ measures, diet, setDiet, profile }) {
                 "), a tutaj pojawi si\u0119 tempo przyrostu i podpowied\u017A, czy zmieni\u0107 kalorie.")));
     }
     const first = pts[0], last = pts[pts.length - 1];
-    const days = Math.max(1, (new Date(last.date) - new Date(first.date)) / 86400000);
-    const pw = (last.weight - first.weight) / days * 7;
+    const WR = weightRate(pts, 7);
+    const pw = WR.rate;
     let tone, msg, action = null;
-    if (pw > 0.5) {
+    if (pw == null) {
+        tone = "var(--muted)";
+        msg = `Za mało danych na trend: ${WR.n} pomiar${WR.n < 5 ? "y" : "ów"} w ${WR.span} ${WR.span === 1 ? "dzień" : "dni"}${WR.delta != null ? ` (${WR.delta >= 0 ? "+" : ""}${WR.delta.toFixed(1)} kg — to głównie woda i jedzenie)` : ""}. Waż się codziennie rano po toalecie — korekta kalorii pojawi się po 7 dniach pomiarów. Nic teraz nie zmieniaj.`;
+    }
+    else if (pw > 0.5) {
         tone = "var(--amber)";
         msg = `Rośniesz ~${pw.toFixed(2)} kg/tydz — trochę za szybko jak na czystą masę. Zbij ok. 200 kcal, żeby ograniczyć przyrost tłuszczu.`;
         action = ["− 200 kcal", () => adjust(-200)];
@@ -7932,9 +7936,8 @@ function WeightTrend({ measures, diet, setDiet, profile }) {
         React.createElement("div", { style: { display: "flex", alignItems: "flex-end", gap: 3, height: 44, marginBottom: 10 } }, recent.map((p, i) => (React.createElement("div", { key: i, title: `${p.date}: ${p.weight} kg`, style: { flex: 1, height: `${22 + ((p.weight - mn) / rng) * 78}%`, background: tone, opacity: 0.35 + 0.65 * (i / Math.max(1, recent.length - 1)), borderRadius: 3 } })))),
         React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 10 } },
             React.createElement("span", { style: { fontFamily: "var(--display)", fontWeight: 800, fontSize: 18, color: tone } },
-                pw >= 0 ? "+" : "",
-                pw.toFixed(2)),
-            React.createElement("span", { style: { fontSize: 12, color: "var(--muted)" } }, "kg / tydzie\u0144")),
+                pw == null ? "\u2014" : (pw >= 0 ? "+" : "") + pw.toFixed(2)),
+            React.createElement("span", { style: { fontSize: 12, color: "var(--muted)" } }, pw == null ? `trend po 7 dniach \u00B7 ${WR.n}/7 pomiar\u00F3w` : "kg / tydzie\u0144")),
         React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", lineHeight: 1.5 } }, msg),
         action && (React.createElement("button", { onClick: action[1], style: { ...btnPrimary, marginTop: 12, background: "var(--surface2)", color: tone, border: `1px solid ${tone}` } },
             action[0],
@@ -8073,6 +8076,21 @@ function weightPts(measures, daily) {
   Object.entries(D || {}).forEach(([d, dv]) => { const w = parseFloat(String(((dv || {}).mplan || {}).weight || "").replace(",", ".")); if (w > 0) m[d] = { ...(m[d] || {}), date: d, weight: w }; });
   return Object.values(m).sort((a, b) => (a.date < b.date ? -1 : 1));
 }
+/* Tempo wagi: regresja liniowa z ostatnich 21 dni; null, gdy pomiary obejmują < minDays dni (woda skacze o 1–2 kg z dnia na dzień) */
+function weightRate(pts, minDays) {
+  if (!pts || pts.length < 2) return { rate: null, span: 0, n: (pts || []).length };
+  const last = pts[pts.length - 1];
+  const from = addDays(last.date, -21);
+  const P = pts.filter((p) => p.date >= from);
+  const x0 = new Date(P[0].date) / 86400000;
+  const X = P.map((p) => new Date(p.date) / 86400000 - x0), Y = P.map((p) => p.weight);
+  const span = Math.round(X[X.length - 1]);
+  const delta = Y[Y.length - 1] - Y[0];
+  if (P.length < 2 || span < (minDays || 7)) return { rate: null, span, n: P.length, delta };
+  const mx = X.reduce((a, b) => a + b, 0) / X.length, my = Y.reduce((a, b) => a + b, 0) / Y.length;
+  const num = X.reduce((a, x, i) => a + (x - mx) * (Y[i] - my), 0), den = X.reduce((a, x) => a + (x - mx) ** 2, 0);
+  return { rate: den ? num / den * 7 : null, span, n: P.length, delta };
+}
 /* ═══════ TYDZIEŃ WSTECZ — plan dnia, nawyki, dieta, sen: dzień po dniu ═══════ */
 function weekDayStats(events, tasks, k, daily, habits, mult) {
   const rec = (daily || {})[k] || {};
@@ -8186,22 +8204,8 @@ function WeeklyReview({ daily, habits, measures, finance, weekFocus, setWeekFocu
     const wiped = fresh && days[0] < fresh;
     const _wFrom = addDays(days[6] < todayKey() ? days[6] : todayKey(), -13);
     const pts = weightPts(measures, daily).filter((m) => m.date >= _wFrom && m.date <= days[6]);
-    let wRate = null, wLast = null, wSpan = 0, wDelta = null;
-    if (pts.length >= 1) wLast = pts[pts.length - 1].weight;
-    if (pts.length >= 2) {
-        const f = pts[0], l = pts[pts.length - 1];
-        wSpan = Math.round((new Date(l.date) - new Date(f.date)) / 86400000);
-        wDelta = l.weight - f.weight;
-        // trend dopiero z min. 4 dni — z dnia na dzień waga skacze o 1–2 kg samą wodą
-        if (wSpan >= 4) {
-            // regresja liniowa po wszystkich pomiarach
-            const x0 = new Date(f.date) / 86400000;
-            const X = pts.map((p) => new Date(p.date) / 86400000 - x0), Y = pts.map((p) => p.weight);
-            const mx = X.reduce((a, b) => a + b, 0) / X.length, my = Y.reduce((a, b) => a + b, 0) / Y.length;
-            const num = X.reduce((a, x, i) => a + (x - mx) * (Y[i] - my), 0), den = X.reduce((a, x) => a + (x - mx) ** 2, 0);
-            wRate = den ? num / den * 7 : null;
-        }
-    }
+    const _WR = weightRate(pts, 7);
+    const wLast = pts.length ? pts[pts.length - 1].weight : null, wRate = _WR.rate, wSpan = _WR.span, wDelta = pts.length >= 2 ? _WR.delta : null;
     const weekSet = new Set(days);
     const weekSpent = (finance.tx || []).filter((t) => t.type === "expense" && weekSet.has((t.date || "").slice(0, 10))).reduce((a, b) => a + b.amount, 0);
     const month = days[6].slice(0, 7);
@@ -8231,7 +8235,7 @@ function WeeklyReview({ daily, habits, measures, finance, weekFocus, setWeekFocu
         React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 } },
             React.createElement(Metric, { label: "Nawyki (\u015Brednia)", value: `${habAvg}%`, sub: `${loggedDays}/${daysPast.length} dni z wpisem`, color: habAvg >= 70 ? "var(--green2)" : "var(--amber)" }),
             React.createElement(Metric, { label: "Treningi", value: `${trainDays}`, sub: "cel 5/tydz", color: trainDays >= 5 ? "var(--green2)" : trainDays >= 3 ? "var(--amber)" : "var(--red)" }),
-            React.createElement(Metric, { label: "Trend wagi", value: wRate != null ? `${wRate >= 0 ? "+" : ""}${wRate.toFixed(2)}` : wDelta != null ? `${wDelta >= 0 ? "+" : ""}${wDelta.toFixed(1)} kg` : wLast != null ? `${wLast} kg` : "—", sub: wRate != null ? `kg/tydz · ${pts.length} pomiar\u00F3w · teraz ${wLast} kg` : wDelta != null ? `w ${wSpan} ${wSpan === 1 ? "dzie\u0144" : "dni"} \u00B7 trend od 4 dni (woda skacze)` : wLast != null ? "1 pomiar \u2014 wa\u017C si\u0119 co rano" : "wpisuj porann\u0105 wag\u0119 w Diecie", color: wRate == null ? "var(--muted)" : (wRate > 0.5 ? "var(--amber)" : wRate < 0.1 ? "var(--blue)" : "var(--green2)") }),
+            React.createElement(Metric, { label: "Trend wagi", value: wRate != null ? `${wRate >= 0 ? "+" : ""}${wRate.toFixed(2)}` : wDelta != null ? `${wDelta >= 0 ? "+" : ""}${wDelta.toFixed(1)} kg` : wLast != null ? `${wLast} kg` : "—", sub: wRate != null ? `kg/tydz · ${pts.length} pomiar\u00F3w · teraz ${wLast} kg` : wDelta != null ? `w ${wSpan} ${wSpan === 1 ? "dzie\u0144" : "dni"} \u00B7 trend od 7 dni (woda skacze)` : wLast != null ? "1 pomiar \u2014 wa\u017C si\u0119 co rano" : "wpisuj porann\u0105 wag\u0119 w Diecie", color: wRate == null ? "var(--muted)" : (wRate > 0.5 ? "var(--amber)" : wRate < 0.1 ? "var(--blue)" : "var(--green2)") }),
             React.createElement(Metric, { label: "Wydatki (7 dni)", value: eur(weekSpent), sub: budget ? `mies. ${eur(monSpent)} / ${eur(budget)}` : "—", color: "var(--text)" })),
         events && React.createElement(WeekBack, { daily, habits, events, tasks: tasks || { items: [] }, diet, setDayFor, days }),
         React.createElement("div", { style: sectionTitle }, "Priorytety na nowy tydzie\u0144"),
