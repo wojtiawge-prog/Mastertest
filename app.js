@@ -3493,7 +3493,379 @@ function QuickBuy({ finance, setFinance, setToast, setShopping, daily, diet }) {
           React.createElement("button", { onClick: () => setLines((L) => L.filter((x) => x.pid !== l.pid)), style: { ...iconBtn, width: 32, height: 32, color: "var(--faint)" } }, React.createElement(X, { size: 14 }))); }),
         React.createElement("button", { onClick: save, style: { ...btnPrimary, marginTop: 6, width: "100%" } }, "Zapisz zakupy " + eur(sum) + (date !== todayKey() ? " (" + date + ")" : "")))));
 }
+/* ═════════════════════ FINANSE — ANALITYK (cykl wypłaty, prognozy, diagnoza, lekcje) ═════════════════════ */
+const FIN_MON = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
+const FIN_SUBS = /netflix|spotify|claude|chatgpt|openai|google|odido|vodafone|kpn|t-mobile|lebara|player|youtube|disney|hbo|prime video|amazon prime|icloud|apple|fxrepl|tradingview|basic.?fit|sportcity|adobe|canva|notion|github|videoland|viaplay|ziggo|patreon|onlyfans|tinder/i;
+const fdK = (s) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+const fdd = (a, b) => Math.round((fdK(b) - fdK(a)) / 864e5);
+const fKey = (y, m0, d) => { const dt = new Date(Date.UTC(y, m0, 1)); const yy = dt.getUTCFullYear(), mm = dt.getUTCMonth(); const last = new Date(Date.UTC(yy, mm + 1, 0)).getUTCDate(); return `${yy}-${pad(mm + 1)}-${pad(Math.min(d, last))}`; };
+const fShift = (key, n, day) => fKey(+key.slice(0, 4), +key.slice(5, 7) - 1 + n, day);
+const fAddDays = (key, n) => { const d = new Date(fdK(key) + n * 864e5); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; };
+const fLbl = (key) => `${+key.slice(8, 10)} ${FIN_MON[+key.slice(5, 7) - 1]}`;
+const fMonLbl = (key) => `${FIN_MON[+key.slice(5, 7) - 1]} ${key.slice(2, 4)}`;
+const fE = (n) => (n < -0.5 ? "−" : "") + "€" + Math.round(Math.abs(n || 0)).toLocaleString("pl-PL");
+const fSum = (a) => a.reduce((s, t) => s + (+t.amount || 0), 0);
+const fShort = (n) => String(n || "").split(/[\/&(]/)[0].trim();
+const finKindOf = (f, c) => ((f.catKind || {})[c.id]) || (/czynsz|mieszk|dług|dlug|rachun|ubezp|oszcz|inwest|kredyt|rata|abonam|subskr/i.test(c.name) ? "fixed" : "var");
+const finGroupOf = (f, c) => ((f.catGroup || {})[c.id]) || (/dług|dlug|oszcz|inwest|kredyt|rata/i.test(c.name) ? "future" : /rozryw|inne|hobby|ubran|przyjem/i.test(c.name) ? "wants" : "needs");
+const finIsSave = (c) => /oszcz|inwest/i.test(c.name);
+const finIsDebt = (c) => /dług|dlug|kredyt|rata|pożycz|pozycz/i.test(c.name);
+const finPayDay = (f) => Math.min(31, Math.max(1, Math.round(+((f.salary || {}).day) || 25)));
+/* granice cyklu: od ostatniej wypłaty do następnej */
+function finCycle(f, tk) {
+  const day = finPayDay(f);
+  let start = fKey(+tk.slice(0, 4), +tk.slice(5, 7) - 1, day);
+  if (start > tk) start = fShift(start, -1, day);
+  const end = fShift(start, 1, day);
+  const salInc = (f.salary || {}).inc || "i_job";
+  const amt = +((f.salary || {}).amount) || 0;
+  const early = (f.tx || []).filter((t) => t.type === "income" && t.inc === salInc && (!amt || +t.amount >= amt * 0.5) && t.date < start && t.date >= fAddDays(start, -5) && t.date <= tk);
+  if (early.length) start = early.map((t) => t.date).sort()[0];
+  return { start, end, day };
+}
+function finCycleSummary(f, start, end) {
+  const cap = +f.capital || 0;
+  const tx = (f.tx || []).filter((t) => t.date >= start && t.date < end);
+  const income = fSum(tx.filter((t) => t.type === "income" && !t.toGate));
+  const exp = tx.filter((t) => t.type === "expense");
+  const spent = fSum(exp);
+  const cats = (f.cats || []).map((c) => { const lim = cap * (c.pct || 0) / 100; const sp = fSum(exp.filter((t) => t.cat === c.id)); return { id: c.id, name: c.name, lim, sp, over: sp - lim }; });
+  const worst = cats.filter((c) => c.over > 1 && c.lim >= 0).sort((a, b) => b.over - a.over)[0] || null;
+  const saveSp = fSum(exp.filter((t) => (f.cats || []).some((c) => c.id === t.cat && finIsSave(c))));
+  const saved = income - spent + saveSp;
+  return { start, end, income, spent, saved, rate: income > 0 ? saved / income : null, worst, n: tx.length, cats };
+}
+function finVerdict(s) {
+  if (s.rate == null) return "Brak przychodu w tym cyklu — dopisz wypłatę, inaczej analiza kłamie.";
+  const r = Math.round(s.rate * 100);
+  const w = s.worst ? `${fShort(s.worst.name)} (+${fE(s.worst.over)} ponad plan)` : null;
+  if (s.saved < 0) return `Wydałeś więcej, niż zarobiłeś (${fE(s.saved)}). Co odpierdalasz? ${w ? w + " — tu leży problem." : ""} Następny cykl: limit dzienny i zero wyjątków.`;
+  if (r < 10) return `Odłożone ${r}%. To nie plan, to przetrwanie. ${w ? "Główny winny: " + w + "." : ""} Minimum 10% w dniu wypłaty, zanim cokolwiek wydasz.`;
+  if (r < 20) return `${r}% odłożone. Przyzwoicie, ale przeciętniaków nikt nie pamięta. ${w ? w + " — tam jest kolejne €." : "Podnieś próg o 5 pkt."}`;
+  return `${r}% odłożone. Stać Cię na więcej — podnieś próg o 5 pkt i trzymaj go 3 cykle z rzędu.`;
+}
+/* główna analiza */
+function finAnalyze(f, tk) {
+  const tx = f.tx || [], catsRaw = f.cats || [], cap = +f.capital || 0, sal = f.salary || {};
+  const { start, end, day } = finCycle(f, tk);
+  const total = Math.max(1, fdd(start, end));
+  const elapsed = Math.min(total, Math.max(1, fdd(start, tk) + 1));
+  const leftIncl = Math.max(1, fdd(tk, end));
+  const leftAfter = leftIncl - 1;
+  const cyc = tx.filter((t) => t.date >= start && t.date < end && t.date <= tk);
+  const exp = cyc.filter((t) => t.type === "expense");
+  const incomeRec = fSum(cyc.filter((t) => t.type === "income" && !t.toGate));
+  const expectedIncome = incomeRec > 0 ? 0 : (+sal.amount || 0);
+  const income = incomeRec + expectedIncome;
+  const spent = fSum(exp);
+  const w = Math.min(1, elapsed / 7);
+  const rows = catsRaw.map((c) => {
+    const limit = cap * (c.pct || 0) / 100;
+    const ce = exp.filter((t) => t.cat === c.id);
+    const sp = fSum(ce);
+    const kind = finKindOf(f, c), group = finGroupOf(f, c);
+    const oneOffTx = group === "wants" ? ce.filter((t) => +t.amount > Math.max(40, 4 * limit / total)) : [];
+    const oneOff = fSum(oneOffTx);
+    const rate = w * ((sp - oneOff) / elapsed) + (1 - w) * (limit / total);
+    const today = fSum(ce.filter((t) => t.date === tk));
+    const proj = kind === "fixed" ? Math.max(sp, limit) : sp + rate * leftAfter;
+    return { id: c.id, name: c.name, color: c.color, limit, spent: sp, kind, group, rate, today, proj, oneOff, oneOffN: oneOffTx.length, pace: limit > 0 ? sp / (limit * elapsed / total) : (sp > 0 ? 9 : 0), save: finIsSave(c), debt: finIsDebt(c) };
+  });
+  const uncat = fSum(exp.filter((t) => !catsRaw.some((c) => c.id === t.cat)));
+  const fixed = rows.filter((r) => r.kind === "fixed"), vars = rows.filter((r) => r.kind === "var");
+  const fixedLeft = fixed.reduce((a, r) => a + Math.max(0, r.limit - r.spent), 0);
+  const varSpent = vars.reduce((a, r) => a + r.spent, 0) + uncat;
+  const varBudget = vars.reduce((a, r) => a + r.limit, 0);
+  const actualRate = varSpent / elapsed;
+  const budgetRate = varBudget / total;
+  const rate = vars.reduce((a, r) => a + r.rate, 0) + w * (uncat / elapsed);
+  const varToday = vars.reduce((a, r) => a + r.today, 0);
+  const cash = income - spent;
+  const forecastEnd = cash - fixedLeft - rate * leftAfter;
+  const pool = cash + varToday - fixedLeft;
+  const allowance = pool / leftIncl;
+  const safeToday = allowance - varToday;
+  const fromTomorrow = leftAfter > 0 ? (cash - fixedLeft) / leftAfter : 0;
+  const allowNow = (cash - fixedLeft) / leftIncl;
+  const saveRows = rows.filter((r) => r.save);
+  const savePlanned = saveRows.reduce((a, r) => a + Math.max(r.spent, r.limit), 0);
+  const projSavedRaw = savePlanned + forecastEnd;
+  const projSaved = Math.max(0, projSavedRaw);
+  const oneOffSum = vars.reduce((a, r) => a + r.oneOff, 0);
+  const savingsRate = income > 0 ? projSaved / income : 0;
+  const debtRows = rows.filter((r) => r.debt);
+  const debtPaid = debtRows.reduce((a, r) => a + r.spent, 0);
+  const debtMonthly = debtRows.reduce((a, r) => a + Math.max(r.spent, r.limit), 0);
+  const debtRatio = income > 0 ? debtMonthly / income : 0;
+  const needs = rows.filter((r) => r.group === "needs").reduce((a, r) => a + r.proj, 0) + uncat;
+  const wants = rows.filter((r) => r.group === "wants").reduce((a, r) => a + r.proj, 0);
+  const future = rows.filter((r) => r.group === "future").reduce((a, r) => a + r.proj, 0) + Math.max(0, forecastEnd);
+  const essentials = rows.filter((r) => r.group === "needs" || r.debt).reduce((a, r) => a + Math.max(r.limit, r.spent), 0) + uncat;
+  const cushion = (+f.vault || 0) + (+f.cushionExtra || 0);
+  const cushionMonths = essentials > 0 ? cushion / essentials : 0;
+  /* wykres spalania (zmienne) */
+  const burn = [];
+  let acc = 0;
+  for (let i = 0; i < elapsed; i++) { const k = fAddDays(start, i); acc += fSum(exp.filter((t) => t.date === k && (vars.some((r) => r.id === t.cat) || !catsRaw.some((c) => c.id === t.cat)))); burn.push(acc); }
+  /* przecieki i subskrypcje */
+  const subsTx = exp.filter((t) => FIN_SUBS.test(t.note || ""));
+  const subsMap = {};
+  subsTx.forEach((t) => { const k = (String(t.note).match(FIN_SUBS) || [t.note])[0].toLowerCase(); subsMap[k] = (subsMap[k] || 0) + (+t.amount || 0); });
+  const subs = Object.keys(subsMap).map((k) => ({ name: k.charAt(0).toUpperCase() + k.slice(1), amount: subsMap[k] })).sort((a, b) => b.amount - a.amount);
+  const subsMonthly = subs.reduce((a, s) => a + s.amount, 0);
+  const leakTx = exp.filter((t) => +t.amount < 15 && !FIN_SUBS.test(t.note || "") && vars.some((r) => r.id === t.cat));
+  const leakSum = fSum(leakTx);
+  const leakYear = leakSum / elapsed * 365;
+  /* długi */
+  const debts = (f.debts || []).map((d) => {
+    const key = String(d.match || d.name || "").toLowerCase().trim();
+    const pays = key ? tx.filter((t) => t.type === "expense" && (t.note || "").toLowerCase().includes(key)) : [];
+    const after = pays.filter((t) => t.date > (d.asOf || "0000"));
+    const paid = fSum(after);
+    const remaining = Math.max(0, (+d.balance || 0) - paid);
+    const curPay = fSum(pays.filter((t) => t.date >= start && t.date < end));
+    const prevPay = fSum(pays.filter((t) => t.date >= fShift(start, -1, day) && t.date < start));
+    const rateD = +d.rate || curPay || prevPay || 0;
+    const months = remaining <= 0 ? 0 : rateD > 0 ? Math.ceil(remaining / rateD) : null;
+    return { ...d, paid, remaining, rate: rateD, months, freeKey: months == null ? null : months === 0 ? null : fShift(curPay > 0 ? end : start, months - 1, day), pct: (+d.balance || 0) > 0 ? Math.min(100, (1 - remaining / (+d.balance)) * 100) : 100 };
+  });
+  const debtKeys = (f.debts || []).map((d) => String(d.match || d.name || "").toLowerCase().trim()).filter(Boolean);
+  const unmatchedDebt = fSum(exp.filter((t) => debtRows.some((r) => r.id === t.cat) && !debtKeys.some((k) => (t.note || "").toLowerCase().includes(k))));
+  const debtLeft = debts.reduce((a, d) => a + d.remaining, 0);
+  const debtFreeMonths = debts.length && debts.every((d) => d.months != null) ? Math.max(0, ...debts.map((d) => d.months)) : null;
+  /* zamknięte cykle */
+  const closed = [];
+  const firstKey = tx.map((t) => t.date).filter(Boolean).sort()[0];
+  if (firstKey) { let s = start; for (let i = 0; i < 24; i++) { const ps = fShift(s, -1, day); if (s <= firstKey) break; const sm = finCycleSummary(f, ps, s); if (sm.n) closed.push(sm); s = ps; } }
+  closed.forEach((c, i) => { const prev = closed[i + 1]; c.prevRate = prev ? prev.rate : null; c.verdict = finVerdict(c); });
+  const enoughData = elapsed >= 7 || closed.length > 0;
+  /* miesiąc „typowy” do prognozy rocznej: realne tempo ważone wiarygodnością (dni danych / 30) */
+  const credW = Math.min(1, (elapsed + 30 * closed.length) / 30);
+  const lastClosed = closed[0];
+  const monthIncome = +sal.amount || income;
+  const monthOut = rows.reduce((a, r) => { if (r.kind === "fixed") return a + Math.max(r.limit, r.spent); const real = lastClosed && elapsed < 7 ? ((lastClosed.cats.find((c) => c.id === r.id) || {}).sp || 0) : r.proj; return a + credW * real + (1 - credW) * r.limit; }, 0) + credW * (uncat / elapsed * total);
+  const monthNet = monthIncome - monthOut + savePlanned;
+  /* prognoza 12 mies. */
+  const improveRow = vars.map((r) => ({ r, over: credW * (r.proj - r.limit) })).filter((x) => x.over > 5).sort((a, b) => b.over - a.over)[0];
+  const improve = improveRow ? { amount: improveRow.over, label: `${fShort(improveRow.r.name)} w budżecie` } : { amount: Math.max(20, wants * 0.15), label: "−15% zachcianek" };
+  const sim = (extra) => {
+    let v = cushion; const ds = debts.map((d) => ({ rem: d.remaining, rate: d.rate })); const series = [v];
+    for (let m = 1; m <= 12; m++) { let freed = 0; ds.forEach((d) => { if (d.rem > 0) { const p = Math.min(d.rate, d.rem); d.rem -= p; freed += d.rate - p; } else freed += d.rate; }); v += monthNet + extra + freed; series.push(v); }
+    return series;
+  };
+  const base = sim(0), better = sim(improve.amount);
+  const hit = (series, target) => { const i = series.findIndex((v) => v >= target); return i < 0 ? null : i; };
+  const ms = (series) => ({ c3: hit(series, essentials * 3), c6: hit(series, essentials * 6) });
+  const at = (i) => (i == null ? null : fShift(end, i - 1, day));
+  return {
+    start, end, total, elapsed, leftIncl, leftAfter, w, income, incomeRec, expectedIncome, spent, cash, rows, fixed, vars, uncat,
+    fixedLeft, varSpent, varBudget, actualRate, budgetRate, rate, varToday, forecastEnd, allowance, safeToday, fromTomorrow, allowNow,
+    savePlanned, projSaved, projSavedRaw, oneOffSum, credW, monthNet, monthOut, savingsRate, debtPaid, debtMonthly, debtRatio, needs, wants, future, essentials, cushion, cushionMonths,
+    burn, subs, subsMonthly, leakTx, leakSum, leakYear, debts, unmatchedDebt, debtLeft, debtFreeMonths, closed, enoughData,
+    improve, base, better, msBase: ms(base), msBetter: ms(better), at, sim, ms
+  };
+}
+/* diagnoza: maks. 5 kart, od najważniejszej */
+function finDiagnose(A, f) {
+  const cards = [];
+  const pc = Math.round((A.elapsed / A.total) * 100);
+  const endL = fLbl(A.end);
+  A.vars.forEach((r) => {
+    if (r.limit <= 0 && r.spent > 0) { cards.push({ sev: 2, score: r.spent, title: `${fShort(r.name)}: brak budżetu`, fact: `${fE(r.spent)} wydane, a w planie 0%.`, act: "Daj tej kategorii realny % albo przestań w niej kupować." }); return; }
+    if (r.limit > 0 && r.spent > r.limit) cards.push({ sev: 3, score: r.proj - r.limit, title: `${fShort(r.name)}: budżet przekroczony`, fact: `${fE(r.spent)} z ${fE(r.limit)} po ${pc}% cyklu (${Math.round(r.spent / r.limit * 100)}%).`, act: `Zero wydatków w tej kategorii do ${endL}. Każde € tutaj = € mniej na koniec cyklu.` });
+    else if (r.pace > 1.3 && r.spent >= 25) cards.push({ sev: 2, score: r.proj - r.limit, title: `${fShort(r.name)} pędzi: ${Math.round(r.pace * 100)}% tempa`, fact: `${fE(r.spent)} z ${fE(r.limit)} po ${pc}% cyklu → prognoza ${fE(r.proj)}.`, act: `Maks. ${fE((r.limit - r.spent) / A.leftIncl)}/dzień w tej kategorii do ${endL}.` });
+  });
+  A.fixed.forEach((r) => { if (r.limit > 0 && r.spent > r.limit * 1.05) cards.push({ sev: 1, score: r.spent - r.limit, title: `${fShort(r.name)}: plan nierealny`, fact: `Realnie ${fE(r.spent)}, w budżecie ${fE(r.limit)}.`, act: "Popraw % w Budżecie — prognoza ma się opierać na prawdzie." }); });
+  if (A.leakTx.length >= 5) cards.push({ sev: A.leakYear > 600 ? 2 : 1, score: A.leakYear / 12, title: `Drobne przecieki: ${A.leakTx.length} zakupów`, fact: `${fE(A.leakSum)} w ${A.elapsed} dni (pojedynczo < €15) → ${fE(A.leakYear)} rocznie.`, act: `Lista zakupów i zero zakupów „po drodze”. Połowa mniej = ${fE(A.leakYear / 2)} rocznie w kieszeni.` });
+  if (A.subs.length) cards.push({ sev: 1, score: A.subsMonthly, title: `Subskrypcje: ${fE(A.subsMonthly)}/mies.`, fact: `${A.subs.map((s) => s.name).join(", ")} → ${fE(A.subsMonthly * 12)} rocznie.`, act: "Wywal jedną, z której nie korzystałeś w tym tygodniu." });
+  const sug = Math.max(50, Math.round(A.income * 0.1 / 50) * 50);
+  if (A.essentials > 0) {
+    if (A.cushionMonths < 1) cards.push({ sev: 3, score: A.essentials, title: `Poduszka: ${Math.round(A.cushionMonths * 30)} dni kosztów`, fact: `${fE(A.cushion)} odłożone przy ${fE(A.essentials)} kosztów koniecznych/mies. Jedna awaria = nowy dług.`, act: `Stały przelew ${fE(sug)} w dniu wypłaty, zanim wydasz cokolwiek.` });
+    else if (A.cushionMonths < 3) cards.push({ sev: 2, score: A.essentials / 2, title: `Poduszka: ${A.cushionMonths.toFixed(1)} mies.`, fact: `Cel minimum 3 mies. = ${fE(A.essentials * 3)}.`, act: `Dokładaj ${fE(sug)} co wypłatę — reszta to luksus.` });
+  }
+  const pN = A.income ? Math.round(A.needs / A.income * 100) : 0, pW = A.income ? Math.round(A.wants / A.income * 100) : 0, pF = A.income ? Math.round(A.future / A.income * 100) : 0;
+  if (A.income > 0 && (pW > 30 || pF < 20 || pN > 50)) cards.push({ sev: pF < 10 ? 2 : 1, score: Math.abs(20 - pF) * A.income / 100, title: `50/30/20: ${pN}/${pW}/${pF}`, fact: `Potrzeby ${pN}% (norma 50) · zachcianki ${pW}% (30) · przyszłość ${pF}% (20)${pN + pW + pF > 102 ? ` — razem ${pN + pW + pF}% dochodu, czyli żyjesz ponad stan` : ""}.`, act: pN > 50 ? "Koszty życia za wysokie na ten dochód — tnij stałe albo podnieś przychód." : pW > 30 ? "Zachcianki zjadają przyszłość. Tnij je do 30%." : "Za mało na przyszłość — długi i oszczędności mają mieć min. 20%." });
+  if (A.debtRatio > 0.2) cards.push({ sev: A.debtRatio > 0.36 ? 3 : 2, score: A.debtMonthly, title: `Długi: ${Math.round(A.debtRatio * 100)}% dochodu`, fact: A.debts.length ? `Zostało ${fE(A.debtLeft)}${A.debtFreeMonths != null ? ` · wolny za ${A.debtFreeMonths} mies.` : ""}.` : `${fE(A.debtMonthly)} miesięcznie na spłaty, a salda nieznane.`, act: A.debts.length ? "Najmniejszy dług pierwszy (kula śnieżna) — każda zamknięta rata idzie na następny." : "Wpisz salda w „Długi” — policzę datę wolności.", debt: !A.debts.length });
+  if (A.unmatchedDebt > 0 && A.debts.length) cards.push({ sev: 1, score: A.unmatchedDebt / 4, title: `${fE(A.unmatchedDebt)} spłat bez wierzyciela`, fact: "Te przelewy nie zmniejszają żadnego salda w prognozie.", act: "Dopisz imię w notatce albo pole „dopasuj po” przy długu." });
+  return cards.sort((a, b) => b.sev - a.sev || b.score - a.score).slice(0, 5);
+}
+const FIN_SEV = { 3: "var(--red)", 2: "var(--amber)", 1: "var(--muted)" };
+function FinLineChart({ series, hgt = 130, labels, fmt = fE }) {
+  const ref = useRef(null);
+  const [w, setW] = useState(340);
+  useLayoutEffect(() => { const el = ref.current; if (!el) return; const upd = () => setW(Math.max(200, Math.round(el.clientWidth || 340))); upd(); let ro; try { ro = new ResizeObserver(upd); ro.observe(el); } catch (e) {} return () => { try { ro && ro.disconnect(); } catch (e) {} }; }, []);
+  const all = series.flatMap((s) => s.data.filter((v) => v != null));
+  const max = Math.max(1, ...all), min = Math.min(0, ...all);
+  const n = Math.max(...series.map((s) => s.len || s.data.length)) - 1 || 1;
+  const X = (i) => 6 + (i / n) * (w - 12), Y = (v) => 8 + (1 - (v - min) / (max - min || 1)) * (hgt - 22);
+  const path = (s) => s.data.map((v, i) => v == null ? null : `${X(i + (s.off || 0))},${Y(v)}`).filter(Boolean).map((p, i) => (i ? "L" : "M") + p).join(" ");
+  return React.createElement("div", { ref, style: { width: "100%" } }, React.createElement("svg", { viewBox: `0 0 ${w} ${hgt}`, width: "100%", height: hgt, style: { display: "block", overflow: "visible" }, role: "img", "aria-label": "wykres" },
+    min < 0 && React.createElement("line", { x1: 0, x2: w, y1: Y(0), y2: Y(0), stroke: "rgba(255,255,255,.15)", strokeDasharray: "2 3" }),
+    series.map((s, k) => React.createElement("path", { key: k, d: path(s), fill: "none", stroke: s.color, strokeWidth: s.width || 2, strokeDasharray: s.dash || "none", strokeLinecap: "round", strokeLinejoin: "round", opacity: s.op || 1 })),
+    series.filter((s) => s.dot).map((s, k) => { const i = s.data.length - 1; return React.createElement("circle", { key: "d" + k, cx: X(i + (s.off || 0)), cy: Y(s.data[i]), r: 3.5, fill: s.color }); }),
+    labels && labels.map((l, i) => l && React.createElement("text", { key: "l" + i, x: X(l.i), y: hgt - 2, fontSize: 10, fill: "var(--faint)", textAnchor: i === 0 ? "start" : i === labels.length - 1 ? "end" : "middle" }, l.t)),
+    React.createElement("text", { x: w - 2, y: 10, fontSize: 10, fill: "var(--faint)", textAnchor: "end" }, fmt(max))));
+}
+function FinKpi({ l, v, sub, color, onClick }) {
+  return React.createElement("button", { className: "mp-kpi", onClick, style: { textAlign: "left" } },
+    React.createElement("div", { className: "l" }, l),
+    React.createElement("div", { style: { fontSize: 21, fontWeight: 600, letterSpacing: "-.02em", marginTop: 4, color: color || "var(--text)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, v),
+    sub && React.createElement("div", { style: { fontSize: 11, color: "var(--faint)", marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, sub));
+}
+const finRow = (l, v, color, bold) => React.createElement("div", { style: { display: "flex", justifyContent: "space-between", padding: "8px 0", borderTop: "1px solid var(--line)", fontSize: 13.5, fontWeight: bold ? 700 : 500 } }, React.createElement("span", { style: { color: bold ? "var(--text)" : "var(--muted)" } }, l), React.createElement("span", { style: { color: color || "var(--text)", fontVariantNumeric: "tabular-nums" } }, v));
+function FinAnalyst({ finance, setFinance, setToast, onAdd }) {
+  const tk = todayKey();
+  const A = useMemo(() => finAnalyze(finance, tk), [finance, tk]);
+  const cards = useMemo(() => finDiagnose(A, finance), [A]);
+  const [sheet, setSheet] = useState(null);
+  const [wiCat, setWiCat] = useState(null);
+  const [wiAmt, setWiAmt] = useState(50);
+  const [dDraft, setDDraft] = useState([]);
+  const [lessonKey, setLessonKey] = useState(null);
+  const [lessonTxt, setLessonTxt] = useState("");
+  const [setDraft, setSetDraft] = useState(null);
+  const h = React.createElement;
+  const hasAny = A.spent > 0 || A.incomeRec > 0;
+  const surplus = A.forecastEnd >= 0;
+  const verdict = !hasAny ? "Dopisz wypłatę i pierwsze wydatki — analiza ruszy od razu." : surplus ? `Na kursie: koniec cyklu +${fE(A.forecastEnd)}.` : `Przy tym tempie zabraknie ${fE(-A.forecastEnd)} do ${fLbl(A.end)}.`;
+  const openDebts = () => { setDDraft((finance.debts || []).map((d) => ({ ...d, balance: String(d.balance ?? ""), rate: d.rate ? String(d.rate) : "" }))); setSheet("debts"); };
+  const saveDebts = () => {
+    const prev = finance.debts || [];
+    const list = dDraft.filter((d) => (d.name || "").trim() && num(d.balance) != null).map((d) => { const old = prev.find((p) => p.id === d.id); const bal = num(d.balance); const changed = !old || +old.balance !== bal; return { id: d.id || uid(), name: d.name.trim(), match: (d.match || "").trim(), balance: bal, rate: num(d.rate) || 0, asOf: changed ? tk : old.asOf || tk }; });
+    setFinance((p) => ({ ...p, debts: list })); setSheet(null); buzz(8); setToast && setToast("Długi zapisane");
+  };
+  const openSettings = () => { setSetDraft({ kind: Object.fromEntries((finance.cats || []).map((c) => [c.id, finKindOf(finance, c)])), group: Object.fromEntries((finance.cats || []).map((c) => [c.id, finGroupOf(finance, c)])), extra: String(finance.cushionExtra || "") }); setSheet("settings"); };
+  const saveSettings = () => { setFinance((p) => ({ ...p, catKind: setDraft.kind, catGroup: setDraft.group, cushionExtra: num(setDraft.extra) || 0 })); setSheet(null); buzz(8); };
+  const openLesson = (k) => { setLessonKey(k); setLessonTxt(((finance.lessons || {})[k]) || ""); setSheet("lesson"); };
+  const saveLesson = () => { setFinance((p) => ({ ...p, lessons: { ...(p.lessons || {}), [lessonKey]: lessonTxt.trim() } })); setSheet(null); buzz(8); };
+  /* co-jeśli */
+  const wiRows = A.vars.filter((r) => r.limit > 0 || r.spent > 0);
+  const wiR = wiRows.find((r) => r.id === wiCat) || wiRows[0];
+  const wiMax = wiR ? Math.max(20, Math.round(Math.max(wiR.proj, wiR.limit) / 10) * 10) : 100;
+  const wiVal = Math.min(wiAmt, wiMax);
+  const wiSeries = A.sim(wiVal);
+  const wiMs = A.ms(wiSeries);
+  const msTxt = (i) => (i == null ? "> 12 mies." : i === 0 ? "już masz" : fMonLbl(A.at(i)));
+  const diffTxt = (a, b) => (a == null || b == null ? "" : a - b > 0 ? ` (${a - b} mies. szybciej)` : "");
+  const pct = Math.round((A.elapsed / A.total) * 100);
+  /* wykres spalania */
+  const burnProj = A.burn.length ? [...Array(A.burn.length - 1).fill(null), A.burn[A.burn.length - 1], ...Array.from({ length: A.leftAfter + 1 }, (_, i) => A.burn[A.burn.length - 1] + A.rate * (i + 1))] : [];
+  const budLine = Array.from({ length: A.total + 1 }, (_, i) => A.budgetRate * i);
+  const burnData = [0, ...A.burn];
+  const projData = burnProj.length ? [null, ...burnProj].slice(0, A.total + 1) : [];
+  const card = (children, style) => h(Card, { style: { marginTop: 12, ...(style || {}) } }, children);
+  const head = (t, right) => h("div", { style: { ...sectionTitle, display: "flex", justifyContent: "space-between", alignItems: "center" } }, h("span", null, t), right || null);
+  const linkBtn = (t, fn) => h("button", { onClick: fn, style: { background: "none", border: 0, color: "var(--green2)", fontSize: 12, fontWeight: 700, cursor: "pointer", textTransform: "none", letterSpacing: 0 } }, t);
+  return h("div", { className: "fin-an" },
+    /* HERO */
+    h("div", { className: "mp-hero", style: { display: "block", padding: "20px 20px 16px" } },
+      h("div", { className: "mp-hero-lbl", style: { marginTop: 0 } }, A.allowNow >= 0 ? "Na dziś możesz wydać" : "Do wypłaty brakuje"),
+      h("div", { className: "mp-hero-num", style: { marginTop: 6, color: A.allowNow >= 0 ? "var(--text)" : "var(--red)", fontVariantNumeric: "tabular-nums" } }, "€", h(CountNum, { value: Math.round(Math.abs(A.allowNow >= 0 ? A.allowNow : A.cash - A.fixedLeft)) })),
+      h("div", { style: { marginTop: 10, fontSize: 15, fontWeight: 600, color: !hasAny ? "var(--muted)" : surplus ? "var(--prize)" : "var(--red)" } }, verdict),
+      h("div", { style: { fontSize: 12.5, color: "var(--muted)", marginTop: 4 } }, `Twoje tempo: ${fE(A.rate)}/dzień · wypłata ${fLbl(A.end)} (za ${A.leftIncl} ${A.leftIncl === 1 ? "dzień" : "dni"})`),
+      h("div", { style: { marginTop: 12 } }, h(Bar, { pct, color: "var(--green)", h: 6 })),
+      h("div", { style: { display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--faint)", marginTop: 5 } }, h("span", null, `Cykl ${fLbl(A.start)} → ${fLbl(A.end)}`), h("span", null, `dzień ${A.elapsed}/${A.total}`)),
+      A.expectedIncome > 0 && h("div", { style: { fontSize: 11.5, color: "var(--amber)", marginTop: 8 } }, `Wypłata jeszcze niezaksięgowana — liczę z planowanych ${fE(A.expectedIncome)}.`),
+      A.elapsed < 7 && hasAny && h("div", { style: { fontSize: 11.5, color: "var(--faint)", marginTop: 6 } }, `Początek cyklu: tempo mieszane z budżetem (${Math.round(A.w * 100)}% realne). Pełna prognoza za ${7 - A.elapsed} dni.`)),
+    /* KPI */
+    h("div", { className: "mp-kpis" },
+      h(FinKpi, { l: "Gotówka do wypłaty", v: fE(A.cash), sub: `wpływ ${fE(A.income)}`, color: A.cash < 0 ? "var(--red)" : null, onClick: () => setSheet("math") }),
+      h(FinKpi, { l: "Koniec cyklu", v: (surplus ? "+" : "") + fE(A.forecastEnd), sub: "prognoza", color: surplus ? "var(--prize)" : "var(--red)", onClick: () => setSheet("math") }),
+      h(FinKpi, { l: "Oszczędzasz", v: Math.round(A.savingsRate * 100) + "%", sub: "norma 20%", color: A.savingsRate < 0.1 ? "var(--amber)" : null, onClick: () => setSheet("math") })),
+    /* SPALANIE */
+    hasAny && card([
+      h("div", { key: "t", style: { display: "flex", justifyContent: "space-between", alignItems: "baseline" } }, h("div", { style: { fontWeight: 700, fontSize: 15 } }, "Wydatki zmienne"), h("div", { style: { fontSize: 12, color: A.rate > A.budgetRate ? "var(--amber)" : "var(--muted)" } }, `${fE(A.rate)}/dzień · plan ${fE(A.budgetRate)}`)),
+      h("div", { key: "c", style: { marginTop: 10 } }, h(FinLineChart, { series: [{ data: budLine, color: "rgba(255,255,255,.28)", dash: "4 4", width: 1.5 }, { data: projData, color: A.forecastEnd >= 0 ? "var(--green)" : "var(--red)", dash: "3 4", op: .7 }, { data: burnData, color: "var(--green2)", width: 2.5, dot: true }], labels: [{ i: 0, t: fLbl(A.start) }, { i: A.elapsed, t: "dziś" }, { i: A.total, t: fLbl(A.end) }] })),
+      h("div", { key: "l", style: { display: "flex", gap: 14, fontSize: 11, color: "var(--faint)", marginTop: 6, flexWrap: "wrap" } }, h("span", null, "━ wydane"), h("span", null, "┅ prognoza"), h("span", null, "╌ budżet"), h("span", { style: { marginLeft: "auto" } }, `stałe: ${fE(A.fixed.reduce((a, r) => a + r.spent, 0))} zapłacone · ${fE(A.fixedLeft)} przed Tobą`))
+    ]),
+    /* DIAGNOZA */
+    head("Diagnoza analityka"),
+    !hasAny ? card(h("div", { style: { fontSize: 13, color: "var(--muted)" } }, "Za mało danych — dodaj wpływy i wydatki z tego cyklu.")) : cards.length === 0 ? card(h("div", { style: { fontSize: 13.5, color: "var(--green2)", fontWeight: 600 } }, "Czysto. Żadna kategoria nie wyskakuje ponad tempo. Stać Cię na więcej — podnieś cel oszczędzania.")) :
+      cards.map((c, i) => h(Card, { key: i, style: { marginTop: i ? 8 : 0, borderLeft: `3px solid ${FIN_SEV[c.sev]}`, cursor: c.debt ? "pointer" : "default" }, onClick: c.debt ? openDebts : undefined },
+        h("div", { style: { fontWeight: 700, fontSize: 14.5, color: c.sev === 3 ? "var(--red)" : "var(--text)" } }, c.title),
+        h("div", { style: { fontSize: 13, color: "var(--muted)", marginTop: 4, lineHeight: 1.45 } }, c.fact),
+        h("div", { style: { fontSize: 13, marginTop: 7, lineHeight: 1.45, display: "flex", gap: 6 } }, h("span", { style: { color: "var(--green2)", fontWeight: 700 } }, "→"), h("span", null, c.act)))),
+    /* PROGNOZA 12 */
+    head("Za 3 · 6 · 12 miesięcy"),
+    !A.enoughData ? card(h("div", { style: { fontSize: 13, color: "var(--muted)" } }, `Za mało danych na prognozę roczną — wróć za ${7 - A.elapsed} ${7 - A.elapsed === 1 ? "dzień" : "dni"}.`)) : card([
+      h("div", { key: "k", style: { display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8 } }, [3, 6, 12].map((m) => h("div", { key: m, style: { minWidth: 0 } }, h("div", { style: { fontSize: 11.5, color: "var(--muted)" } }, `za ${m} mies.`), h("div", { style: { fontSize: 18, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: A.base[m] < 0 ? "var(--red)" : "var(--text)" } }, fE(A.base[m])), h("div", { style: { fontSize: 11, color: "var(--prize)" } }, `+${fE(A.better[m] - A.base[m])} po poprawce`)))),
+      h("div", { key: "c", style: { marginTop: 12 } }, h(FinLineChart, { series: [{ data: A.base, color: "rgba(255,255,255,.45)", width: 2 }, { data: A.better, color: "var(--prize)", width: 2.5, dot: true }], labels: [{ i: 0, t: "teraz" }, { i: 6, t: "6 mies." }, { i: 12, t: "12 mies." }] })),
+      h("div", { key: "lg", style: { display: "flex", gap: 14, fontSize: 11, color: "var(--faint)", marginTop: 4 } }, h("span", null, "━ jak teraz"), h("span", { style: { color: "var(--prize)" } }, `━ po poprawce: ${A.improve.label} (+${fE(A.improve.amount)}/mies.)`)),
+      h("div", { key: "ms", style: { marginTop: 10 } },
+        finRow("Poduszka 3 mies.", msTxt(A.msBase.c3) + diffTxt(A.msBase.c3, A.msBetter.c3)),
+        finRow("Poduszka 6 mies.", msTxt(A.msBase.c6) + diffTxt(A.msBase.c6, A.msBetter.c6)),
+        finRow("Wolny od długów", A.debts.length ? (A.debtFreeMonths == null ? "brak raty — wpisz" : A.debtFreeMonths === 0 ? "spłacone" : fMonLbl(A.at(A.debtFreeMonths))) : "wpisz salda", A.debts.length ? null : "var(--amber)")),
+      h("div", { key: "n", style: { fontSize: 11, color: "var(--faint)", marginTop: 8, lineHeight: 1.45 } }, `Typowy miesiąc: ${A.monthNet >= 0 ? "odkładasz " + fE(A.monthNet) : "dokładasz do minusa " + fE(-A.monthNet)}. Pewność prognozy ${Math.round(A.credW * 100)}% — Twoje realne tempo waży tyle, reszta to budżet; rośnie z każdym dniem danych. Spłacone raty długów idą do poduszki. Poduszka = skarbonka${finance.cushionExtra ? " + oszczędności poza aplikacją" : ""}, koszty konieczne ${fE(A.essentials)}/mies.`)
+    ]),
+    /* CO JEŚLI */
+    A.enoughData && wiR && card([
+      h("div", { key: "t", style: { fontWeight: 700, fontSize: 15 } }, "Co jeśli tnę…"),
+      h("div", { key: "ch", className: "noscroll", style: { display: "flex", gap: 6, overflowX: "auto", margin: "10px 0" } }, wiRows.map((r) => h("button", { key: r.id, onClick: () => setWiCat(r.id), style: { flex: "none", height: 34, padding: "0 12px", borderRadius: 99, border: r.id === wiR.id ? "1px solid rgba(16,185,129,.55)" : "1px solid var(--line2)", background: r.id === wiR.id ? "var(--surface2)" : "transparent", color: r.id === wiR.id ? "var(--text)" : "var(--muted)", fontSize: 12.5, fontWeight: 600, cursor: "pointer" } }, fShort(r.name)))),
+      h("div", { key: "v", style: { display: "flex", justifyContent: "space-between", fontSize: 13 } }, h("span", { style: { color: "var(--muted)" } }, `−${fE(wiVal)}/mies. (z ~${fE(wiR.proj)})`), h("span", { style: { color: "var(--prize)", fontWeight: 700 } }, `+${fE(wiVal * 12)} rocznie`)),
+      h("input", { key: "r", type: "range", min: 0, max: wiMax, step: 10, value: wiVal, onChange: (e) => setWiAmt(+e.target.value), "aria-label": "Kwota cięcia", style: { width: "100%", accentColor: "#10B981", margin: "10px 0 4px" } }),
+      h("div", { key: "o" }, finRow("Poduszka 3 mies.", msTxt(wiMs.c3) + diffTxt(A.msBase.c3, wiMs.c3)), finRow("Stan za 12 mies.", fE(wiSeries[12]), "var(--prize)"))
+    ]),
+    /* DŁUGI */
+    head("Długi", linkBtn(A.debts.length ? "Edytuj" : "+ Dodaj", openDebts)),
+    A.debts.length === 0 ? h(Card, { onClick: openDebts, style: { cursor: "pointer" } }, h("div", { style: { fontSize: 13, color: "var(--muted)", lineHeight: 1.5 } }, `W tym cyklu spłaciłeś ${fE(A.debtPaid)}. Wpisz, komu i ile zostało — spłaty dopasują się same po notatce (np. „Mateusz”) i dostaniesz datę wolności.`)) :
+      h(Card, null, A.debts.map((d, i) => h("div", { key: d.id, style: { padding: "10px 0", borderTop: i ? "1px solid var(--line)" : "none" } },
+        h("div", { style: { display: "flex", justifyContent: "space-between", fontSize: 14 } }, h("span", { style: { fontWeight: 700 } }, d.name), h("span", { style: { fontVariantNumeric: "tabular-nums", fontWeight: 600, color: d.remaining <= 0 ? "var(--prize)" : "var(--text)" } }, d.remaining <= 0 ? "spłacony ✓" : fE(d.remaining))),
+        h("div", { style: { margin: "7px 0 5px" } }, h(Bar, { pct: d.pct, color: d.remaining <= 0 ? "var(--prize)" : "var(--green)", h: 6 })),
+        h("div", { style: { fontSize: 11.5, color: "var(--muted)" } }, d.remaining <= 0 ? `spłacone ${fE(+d.balance)}` : `${fE(d.paid)} spłacone od ${fLbl(d.asOf || tk)} · ${d.rate ? fE(d.rate) + "/mies." : "brak raty"}${d.months ? ` · zero: ${fMonLbl(d.freeKey)} (${d.months} mies.)` : ""}`))),
+        A.unmatchedDebt > 0 && h("div", { style: { fontSize: 11.5, color: "var(--amber)", marginTop: 8 } }, `${fE(A.unmatchedDebt)} spłat w tym cyklu bez dopasowania do wierzyciela.`)),
+    /* LEKCJE */
+    head("Lekcje"),
+    h(Card, { onClick: () => openLesson(A.start), style: { cursor: "pointer" } },
+      h("div", { style: { fontSize: 12, color: "var(--muted)" } }, `Bieżący cykl ${fLbl(A.start)} → ${fLbl(A.end)} · notatka w trakcie`),
+      h("div", { style: { fontSize: 13.5, marginTop: 6, lineHeight: 1.45, color: (finance.lessons || {})[A.start] ? "var(--text)" : "var(--faint)" } }, (finance.lessons || {})[A.start] || "Co już widzisz w tym cyklu? Zapisz, zanim zapomnisz.")),
+    A.closed.length === 0 && h("div", { style: { fontSize: 12, color: "var(--faint)", margin: "10px 4px 0", lineHeight: 1.5 } }, `Pierwsze zamknięcie cyklu: ${fLbl(A.end)}. Wtedy dostaniesz pełne podsumowanie, porównanie i werdykt.`),
+    A.closed.map((c) => { const r = c.rate == null ? null : Math.round(c.rate * 100); const pr = c.prevRate == null ? null : Math.round(c.prevRate * 100); return h(Card, { key: c.start, style: { marginTop: 8, cursor: "pointer" }, onClick: () => openLesson(c.start) },
+      h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "baseline" } }, h("span", { style: { fontWeight: 700, fontSize: 14.5 } }, `${fLbl(c.start)} → ${fLbl(c.end)}`), h("span", { style: { fontWeight: 700, color: c.saved >= 0 ? "var(--prize)" : "var(--red)", fontVariantNumeric: "tabular-nums" } }, (c.saved >= 0 ? "+" : "") + fE(c.saved))),
+      h("div", { style: { fontSize: 12, color: "var(--muted)", marginTop: 4 } }, `wpływ ${fE(c.income)} · wydane ${fE(c.spent)} · odłożone ${r == null ? "—" : r + "%"}${pr != null && r != null ? ` ${r >= pr ? "↑" : "↓"} ${Math.abs(r - pr)} pkt` : ""}${c.worst ? ` · najgorzej: ${fShort(c.worst.name)} +${fE(c.worst.over)}` : ""}`),
+      h("div", { style: { fontSize: 13, marginTop: 8, lineHeight: 1.45 } }, c.verdict),
+      h("div", { style: { fontSize: 13, marginTop: 8, color: (finance.lessons || {})[c.start] ? "var(--green2)" : "var(--faint)" } }, (finance.lessons || {})[c.start] ? "Lekcja: " + finance.lessons[c.start] : "+ Zapisz lekcję z tego cyklu")); }),
+    h("button", { onClick: openSettings, style: { width: "100%", marginTop: 16, height: 44, borderRadius: 12, border: "1px solid var(--line2)", background: "transparent", color: "var(--muted)", fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 7 } }, h(Settings, { size: 15 }), "Ustawienia analizy"),
+    /* SHEETS */
+    h(Sheet, { open: sheet === "math", onClose: () => setSheet(null), title: "Jak to liczę" },
+      finRow("Wpływy w cyklu", fE(A.income), "var(--green2)"),
+      finRow("Wydane do dziś", "−" + fE(A.spent)),
+      finRow("= Gotówka do wypłaty", fE(A.cash), null, true),
+      finRow("Stałe jeszcze do zapłaty (wg budżetu)", "−" + fE(A.fixedLeft)),
+      finRow(`Zmienne: ${fE(A.rate)}/dzień × ${A.leftAfter} dni`, "−" + fE(A.rate * A.leftAfter)),
+      finRow("= Prognoza na koniec cyklu", (surplus ? "+" : "") + fE(A.forecastEnd), surplus ? "var(--prize)" : "var(--red)", true),
+      finRow(`(Gotówka − stałe) / ${A.leftIncl} dni`, fE(A.allowNow) + "/dzień", null, true),
+      finRow("Dziś wydane (zmienne)", fE(A.varToday)),
+      A.oneOffSum > 0 && finRow("Jednorazowe zachcianki (nie mnożę ×dni)", fE(A.oneOffSum)),
+      finRow("Oszczędności (plan + nadwyżka)", fE(A.projSaved) + ` · ${Math.round(A.savingsRate * 100)}%`),
+      h("div", { style: { fontSize: 12, color: "var(--muted)", margin: "14px 0 6px", fontWeight: 700 } }, "Kategorie w tym cyklu"),
+      A.rows.map((r) => finRow(`${fShort(r.name)} · ${r.kind === "fixed" ? "stała" : "zmienna"}`, `${fE(r.spent)} / ${fE(r.limit)}`, r.limit > 0 && r.spent > r.limit ? "var(--red)" : null)),
+      h("div", { style: { fontSize: 11.5, color: "var(--faint)", marginTop: 12, lineHeight: 1.5 } }, "Tempo zmiennych przez pierwsze 7 dni cyklu jest mieszane z budżetem, żeby jeden duży zakup nie wywalał prognozy. Przychody kierowane do Bramy są poza budżetem.")),
+    h(Sheet, { open: sheet === "debts", onClose: () => setSheet(null), title: "Długi" },
+      h("div", { style: { fontSize: 12, color: "var(--muted)", lineHeight: 1.5, marginBottom: 6 } }, "Saldo = ile zostało DZIŚ. Każda późniejsza spłata z notatką zawierającą imię (albo słowo z „dopasuj po”) zmniejsza saldo sama."),
+      dDraft.map((d, i) => h(Card, { key: d.id || i, pad: 12, style: { marginTop: 8 } },
+        h("div", { style: { display: "flex", gap: 8 } }, h("input", { style: { ...inputStyle, flex: 1 }, placeholder: "Komu (np. Mateusz)", value: d.name || "", onChange: (e) => setDDraft((p) => p.map((x, j) => j === i ? { ...x, name: e.target.value } : x)) }), h("button", { onClick: () => setDDraft((p) => p.filter((_, j) => j !== i)), style: { ...iconBtn, flex: "none" }, "aria-label": "Usuń" }, h(Trash2, { size: 15 }))),
+        h("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 } }, h("input", { style: inputStyle, inputMode: "decimal", placeholder: "Saldo €", value: d.balance || "", onChange: (e) => setDDraft((p) => p.map((x, j) => j === i ? { ...x, balance: e.target.value } : x)) }), h("input", { style: inputStyle, inputMode: "decimal", placeholder: "Rata €/mies. (opc.)", value: d.rate || "", onChange: (e) => setDDraft((p) => p.map((x, j) => j === i ? { ...x, rate: e.target.value } : x)) })),
+        h("input", { style: { ...inputStyle, marginTop: 8 }, placeholder: "Dopasuj po słowie w notatce (opc.)", value: d.match || "", onChange: (e) => setDDraft((p) => p.map((x, j) => j === i ? { ...x, match: e.target.value } : x)) }))),
+      h("button", { onClick: () => setDDraft((p) => [...p, { id: uid(), name: "", balance: "", rate: "", match: "" }]), style: { ...inputStyle, width: "100%", cursor: "pointer", color: "var(--green2)", fontWeight: 700, marginTop: 10, textAlign: "center" } }, "+ Dodaj wierzyciela"),
+      h("button", { style: btnPrimary, onClick: saveDebts }, "Zapisz")),
+    h(Sheet, { open: sheet === "lesson", onClose: () => setSheet(null), title: "Lekcja z cyklu" },
+      h("textarea", { value: lessonTxt, onChange: (e) => setLessonTxt(e.target.value), rows: 5, placeholder: "Np. ubrania w dniu wypłaty zjadły rozrywkę na cały miesiąc — następnym razem 48 h odczekania przed zakupem.", style: { ...inputStyle, width: "100%", resize: "vertical", fontFamily: "inherit", lineHeight: 1.45 } }),
+      h("button", { style: btnPrimary, onClick: saveLesson }, "Zapisz lekcję")),
+    h(Sheet, { open: sheet === "settings", onClose: () => setSheet(null), title: "Ustawienia analizy" }, setDraft && [
+      h("div", { key: "i", style: { fontSize: 12, color: "var(--muted)", lineHeight: 1.5 } }, "Stała = płacisz raz w cyklu (prognoza bierze kwotę z budżetu). Zmienna = liczona z tempa dziennego. Grupa służy do analizy 50/30/20."),
+      (finance.cats || []).map((c) => h("div", { key: c.id, style: { padding: "10px 0", borderTop: "1px solid var(--line)" } },
+        h("div", { style: { fontSize: 13.5, fontWeight: 600, marginBottom: 7 } }, c.name),
+        h("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } },
+          [["fixed", "Stała"], ["var", "Zmienna"]].map(([k, l]) => h(Chip, { key: k, on: setDraft.kind[c.id] === k, label: l, onClick: () => setSetDraft((p) => ({ ...p, kind: { ...p.kind, [c.id]: k } })) })),
+          h("span", { style: { width: 8 } }),
+          [["needs", "Potrzeby"], ["wants", "Zachcianki"], ["future", "Przyszłość"]].map(([k, l]) => h(Chip, { key: k, on: setDraft.group[c.id] === k, label: l, onClick: () => setSetDraft((p) => ({ ...p, group: { ...p.group, [c.id]: k } })) }))))),
+      h("label", { key: "l", style: label }, "Oszczędności poza aplikacją (€) — liczą się do poduszki"),
+      h("input", { key: "e", style: inputStyle, inputMode: "decimal", value: setDraft.extra, onChange: (e) => setSetDraft((p) => ({ ...p, extra: e.target.value })), placeholder: "0" }),
+      h("button", { key: "b", style: btnPrimary, onClick: saveSettings }, "Zapisz")
+    ]));
+}
 function Money({ finance, setFinance, events, setTab, setToast, setShopping, daily, diet }) {
+    const [fv, setFv] = useState("an");
     const [addOpen, setAddOpen] = useState(false);
     const [type, setType] = useState("expense");
     const [amount, setAmount] = useState("");
@@ -3644,12 +4016,12 @@ function Money({ finance, setFinance, events, setTab, setToast, setShopping, dai
     const catName = (id) => finance.cats.find((c) => c.id === id)?.name || "—";
     const catColor = (id) => finance.cats.find((c) => c.id === id)?.color || "var(--faint)";
     const incName = (id) => finance.income?.find((c) => c.id === id)?.name || "Przychód";
-    const add = () => {
+    const add = (catOverride) => {
         const v = parseFloat(amount);
         if (isNaN(v) || v <= 0)
             return;
         const toGate = type === "income" && inc !== ((finance.salary || {}).inc || "i_job");
-        const t = { id: uid(), type, amount: v, note: note.trim(), date: todayKey(), cat: type === "expense" ? cat : null, inc: type === "income" ? inc : null, ...(toGate ? { toGate: true } : {}) };
+        const t = { id: uid(), type, amount: v, note: note.trim(), date: todayKey(), cat: type === "expense" ? (typeof catOverride === "string" ? catOverride : cat) : null, inc: type === "income" ? inc : null, ...(toGate ? { toGate: true } : {}) };
         const ru = (type === "expense" && finance.roundUp) ? roundUpOf(v) : 0;
         setFinance((p) => ({ ...p, tx: [t, ...p.tx], vault: (p.vault || 0) + ru + (toGate ? v : 0), vaultRoundup: (p.vaultRoundup || 0) + ru }));
         if (toGate) { try { const m = monthKey(); goalStore.set((g) => ({ moved: { ...(g.moved || {}), [m]: ((g.moved || {})[m] || 0) + v } })); const gs = num(gateStore.v.savings); if (gs != null) gateStore.set({ savings: String(gs + v) }); } catch (e) {} }
@@ -3691,6 +4063,9 @@ function Money({ finance, setFinance, events, setTab, setToast, setShopping, dai
             React.createElement("button", { onClick: openEdit, style: { ...iconBtn, width: "auto", padding: "0 14px", fontSize: 13, fontWeight: 700, color: "var(--green2)" } },
                 React.createElement(Pencil, { size: 14, style: { marginRight: 5 } }),
                 "Edytuj")),
+        React.createElement("div", { className: "mp-subtabs noscroll", style: { paddingTop: 10 } }, [["an", "Analiza"], ["bud", "Budżet"], ["ops", "Operacje"], ["tools", "Narzędzia"]].map(([id, l]) => React.createElement("button", { key: id, className: fv === id ? "on" : "", onClick: () => { buzz(4); setFv(id); } }, l))),
+        fv === "an" && React.createElement(FinAnalyst, { finance, setFinance, setToast }),
+        fv === "bud" && React.createElement(React.Fragment, null,
         React.createElement("div", { style: { ...sectionTitle, display: "flex", justifyContent: "space-between", alignItems: "center" } },
             React.createElement("span", null, "Podzia\u0142 kapita\u0142u"),
             allocPct !== 100 && React.createElement("span", { style: { color: allocPct > 100 ? "var(--red)" : "var(--amber)", textTransform: "none", letterSpacing: 0, fontSize: 11 } },
@@ -3713,10 +4088,12 @@ function Money({ finance, setFinance, events, setTab, setToast, setShopping, dai
                         React.createElement("span", { style: { color: "var(--faint)", fontWeight: 500, fontSize: 11, marginLeft: 6 } }, eur(sp) + "/" + eur(lim)))),
                 React.createElement(Bar, { pct: p, color: over ? "var(--red)" : p > 80 ? "var(--amber)" : c.color, h: 5 }));
         })),
+        ),
+        fv === "ops" && React.createElement(React.Fragment, null,
         React.createElement(QuickBuy, { finance, setFinance, setToast, setShopping, daily, diet }),
-        txM.length > 0 && (React.createElement(React.Fragment, null,
-            React.createElement("div", { style: sectionTitle }, "Ostatnie operacje"),
-            React.createElement(Card, { pad: 6 }, txM.slice(0, 12).map((t, i) => (React.createElement("div", { key: t.id, style: { display: "flex", alignItems: "center", gap: 12, padding: "11px 10px", borderBottom: i < Math.min(11, txM.length - 1) ? "1px solid var(--line)" : "none" } },
+        finance.tx.length > 0 && (React.createElement(React.Fragment, null,
+            React.createElement("div", { style: sectionTitle }, "Wszystkie operacje"),
+            React.createElement(Card, { pad: 6 }, [...finance.tx].sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 150).map((t, i) => (React.createElement("div", { key: t.id, style: { display: "flex", alignItems: "center", gap: 12, padding: "11px 10px", borderBottom: i < Math.min(11, txM.length - 1) ? "1px solid var(--line)" : "none" } },
                 React.createElement("div", { style: { width: 8, height: 8, borderRadius: 99, background: t.type === "income" ? "var(--green)" : catColor(t.cat), flexShrink: 0 } }),
                 React.createElement("div", { style: { flex: 1, minWidth: 0 } },
                     React.createElement("div", { style: { fontSize: 14, fontWeight: 600 } }, t.type === "income" ? incName(t.inc) : catName(t.cat)),
@@ -3726,6 +4103,8 @@ function Money({ finance, setFinance, events, setTab, setToast, setShopping, dai
                     eur(t.amount)),
                 React.createElement("button", { onClick: () => delTx(t.id), style: { ...iconBtn, width: 28, height: 28, border: "none", background: "transparent", color: "var(--faint)" } },
                     React.createElement(X, { size: 15 })))))))),
+        ),
+        fv === "bud" && React.createElement(React.Fragment, null,
         React.createElement(Card, { style: { marginTop: 12 }, onClick: openEdit },
             React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 9 } },
                 React.createElement("div", { style: { fontFamily: "var(--display)", fontWeight: 700, fontSize: 15 } }, "Bud\u017Cet wykorzystany"),
@@ -3864,6 +4243,8 @@ function Money({ finance, setFinance, events, setTab, setToast, setShopping, dai
                     React.createElement("button", { onClick: () => delFixed(x.id), style: { ...iconBtn, width: 26, height: 26, border: "none", background: "transparent", color: "var(--faint)" } },
                         React.createElement(X, { size: 14 })))))),
             fixed.length === 0 && React.createElement("div", { style: { fontSize: 12, color: "var(--faint)" } }, "Dodaj sta\u0142e koszty (czynsz, telefon, subskrypcje), a policz\u0119 Tw\u00F3j burn i runway.")),
+        ),
+        fv === "tools" && React.createElement(React.Fragment, null,
         React.createElement("div", { style: { ...sectionTitle, display: "flex", justifyContent: "space-between", alignItems: "center" } },
             React.createElement("span", null, "Cele oszcz\u0119dno\u015Bciowe"),
             React.createElement("button", { onClick: () => openGoal(null), style: { ...iconBtn, width: 30, height: 30, borderRadius: 99 } },
@@ -3953,6 +4334,7 @@ function Money({ finance, setFinance, events, setTab, setToast, setShopping, dai
                     " \u00B7 zysk ",
                     React.createElement("b", { style: { color: "var(--gold2)" } }, eur(Math.round(pjGain))))),
             React.createElement("div", { style: { fontSize: 10.5, color: "var(--faint)", textAlign: "center", marginTop: 8, lineHeight: 1.4 } }, "Szacunek przy sta\u0142ym zwrocie \u2014 rynek si\u0119 waha, zyski nie s\u0105 gwarantowane. To nie porada inwestycyjna.")),
+        ),
         React.createElement(Sheet, { open: salOpen, onClose: () => setSalOpen(false), title: "Kalkulator wyp\u0142aty" },
             React.createElement(Card, { style: { background: "rgba(245,181,61,.07)", border: "1px solid rgba(245,181,61,.2)" } },
                 React.createElement("div", { style: { fontSize: 12, color: "var(--muted)", marginBottom: 6 } },
@@ -4017,13 +4399,13 @@ function Money({ finance, setFinance, events, setTab, setToast, setShopping, dai
             React.createElement("label", { style: label }, "Kwota (\u20AC)"),
             React.createElement("input", { style: { ...inputStyle, fontFamily: "var(--display)", fontSize: 22, fontWeight: 800 }, type: "number", inputMode: "decimal", value: amount, autoFocus: true, onChange: (e) => setAmount(e.target.value), placeholder: "0", onKeyDown: (e) => { if (e.key === "Enter")
                     add(); } }),
-            React.createElement("label", { style: label }, type === "expense" ? "Kategoria" : "Źródło dochodu"),
-            React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" } }, type === "expense"
-                ? finance.cats.map((c) => React.createElement(Chip, { key: c.id, on: cat === c.id, onClick: () => setCat(c.id), label: c.name, color: c.color }))
-                : (finance.income || []).map((c) => React.createElement(Chip, { key: c.id, on: inc === c.id, onClick: () => setInc(c.id), label: c.name, color: "var(--green2)" }))),
-            type === "income" && inc !== ((finance.salary || {}).inc || "i_job") && React.createElement("div", { style: { marginTop: 8, fontSize: 12, color: "var(--green2)", fontWeight: 700 } }, "\uD83D\uDEAA Ten przych\u00F3d trafi od razu do Bramy (skarbonka) \u2014 poza bud\u017Cetem."),
             React.createElement("label", { style: label }, "Notatka (opcjonalnie)"),
             React.createElement("input", { style: inputStyle, value: note, onChange: (e) => setNote(e.target.value), placeholder: "np. zakupy AH" }),
+            React.createElement("label", { style: label }, type === "expense" ? "Kategoria — stuknij = zapisane" : "Źródło dochodu"),
+            React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" } }, type === "expense"
+                ? finance.cats.map((c) => React.createElement(Chip, { key: c.id, on: cat === c.id, onClick: () => { setCat(c.id); if (parseFloat(amount) > 0) add(c.id); }, label: c.name, color: c.color }))
+                : (finance.income || []).map((c) => React.createElement(Chip, { key: c.id, on: inc === c.id, onClick: () => setInc(c.id), label: c.name, color: "var(--green2)" }))),
+            type === "income" && inc !== ((finance.salary || {}).inc || "i_job") && React.createElement("div", { style: { marginTop: 8, fontSize: 12, color: "var(--green2)", fontWeight: 700 } }, "\uD83D\uDEAA Ten przych\u00F3d trafi od razu do Bramy (skarbonka) \u2014 poza bud\u017Cetem."),
             liveRound > 0 && (React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 12, padding: "10px 12px", borderRadius: 12, background: "rgba(245,181,61,.1)", border: "1px solid rgba(245,181,61,.25)" } },
                 React.createElement(PiggyBank, { size: 16, color: "var(--gold2)" }),
                 React.createElement("span", { style: { fontSize: 12.5, color: "var(--gold2)", fontWeight: 600 } },
