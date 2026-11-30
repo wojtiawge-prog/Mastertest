@@ -1277,6 +1277,11 @@ export default function App() {
     }, []);
     const [ready, setReady] = useState(false);
     const [tab, setTab] = useState("home");
+    const [qaOpen, setQaOpen] = useState(false);
+    const [repOpen, setRepOpen] = useState(false);
+    const [kOpen, setKOpen] = useState(false);
+    useEffect(() => { const h = (e) => { if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); setKOpen((x) => !x); } }; window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, []);
+    useEffect(() => { window.__mpSetTab = setTab; }, []); // testy automatyczne (zrzuty wszystkich ekranów)
     const [profile, setProfile] = useState({ name: "", weight: 78, start: 78, goal: 88, height: 198, workoutGoal: 12, reminders: { affirm: { on: false, time: "08:00" }, save: { on: false, time: "20:00" }, briefing: { on: false, time: "07:00" } } });
     const [habits, setHabits] = useState(SEED_HABITS);
     const [supps, setSupps] = useState(SEED_SUPPS);
@@ -1704,15 +1709,8 @@ export default function App() {
                     React.createElement("div", { style: { fontFamily: "var(--display)", fontWeight: 800, fontSize: 26, letterSpacing: "-.03em" } }, "MASTER PLAN"),
                     React.createElement("div", { style: { color: "var(--muted)", marginTop: 8, fontSize: 13 } }, "\u0141adowanie\u2026")))));
     }
-    const NAV = [
-        { id: "home", label: "Dziś", icon: Sun },
-        { id: "train", label: "Trening", icon: Dumbbell },
-        { id: "diet", label: "Dieta", icon: Apple },
-        { id: "habits", label: "Nawyki", icon: Check },
-        { id: "money", label: "Finanse", icon: Wallet },
-        { id: "trade", label: "Trading", icon: BarChart3 },
-        { id: "rozwoj", label: "Rozwój", icon: TrendingUp },
-    ];
+    const NAV = SECTIONS;
+    const curSec = sectionOf(tab);
     return (React.createElement("div", { style: rootBase },
         React.createElement("style", null, CSS),
         React.createElement("div", { className: "mp-root mp-shell", style: { minHeight: "100vh", maxWidth: 460, margin: "0 auto", position: "relative", paddingBottom: 96 } },
@@ -1720,8 +1718,11 @@ export default function App() {
             React.createElement(Toast, { toast: toast, onClose: () => setToast(null), onGo: () => { if (toast && toast.go) setTab(toast.go); else if (toast && toast.icon === "piggy")
                     setTab("money"); setToast(null); } }),
             React.createElement("div", { key: tab, className: "mp-content", style: { animation: "fade .25s ease", padding: "0 16px" } },
-                !["home", "train", "diet", "habits", "money", "trade", "rozwoj"].includes(tab) && React.createElement(BackBar, { tab, setTab }),
-                tab === "home" && React.createElement(Home, { profile, setProfile, habits, supps, day, daily, setDayFor, tasks, setTasks, events, setEvents, finance, setFinance, setToast, diet, toggleHabit, setTab, resetStats, journal, setJournal, setDay }),
+                !SECTION_TABS.includes(tab) && React.createElement(BackBar, { tab, setTab }),
+                React.createElement(SubTabs, { tab, setTab }),
+                tab === "home" && React.createElement(Home, { profile, setProfile, habits, supps, day, daily, setDayFor, tasks, setTasks, events, setEvents, finance, setFinance, setToast, diet, toggleHabit, setTab, resetStats, journal, setJournal, setDay, view: "today" }),
+                tab === "plan" && React.createElement(Home, { profile, setProfile, habits, supps, day, daily, setDayFor, tasks, setTasks, events, setEvents, finance, setFinance, setToast, diet, toggleHabit, setTab, resetStats, journal, setJournal, setDay, view: "plan" }),
+                tab === "sleep" && React.createElement(SleepView, { daily, events, profile, setProfile, setDayFor, day }),
                 tab === "rozwoj" && React.createElement(DevHub, { setTab, profile, daily, habits, measures, medi, voiceLog, books, prs, diet }),
                 tab === "cal" && React.createElement(Calendar, { events, setEvents, daily, habits, finance, profile, setProfile, setToast }),
                 tab === "tasks" && React.createElement(Tasks, { tasks, setTasks }),
@@ -1801,21 +1802,168 @@ export default function App() {
                     React.createElement("button", { onClick: () => { setTab("devpath"); setMoreOpen(false); }, style: { background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 16, padding: "18px 10px", cursor: "pointer", color: "var(--text)", display: "flex", flexDirection: "column", alignItems: "center", gap: 9 } },
                         React.createElement(TrendingUp, { size: 24, color: "var(--green2)" }),
                         React.createElement("span", { style: { fontSize: 13.5, fontWeight: 700 } }, "\u015Acie\u017Cka \uD83D\uDDFA\uFE0F")))),
-            React.createElement("nav", { className: "mp-nav", style: {
-                    position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 50, maxWidth: 460, margin: "0 auto",
-                    background: "rgba(16,14,21,.78)", backdropFilter: "blur(18px) saturate(1.25)", borderTop: "1px solid var(--line)",
-                    display: "grid", gridTemplateColumns: "repeat(7,1fr)", padding: "8px 0 calc(8px + env(safe-area-inset-bottom))",
-                } }, NAV.map((n) => {
+            React.createElement(QuickAdd, { open: qaOpen, onClose: () => setQaOpen(false), setTab, onReport: () => setRepOpen(true) }),
+            repOpen && React.createElement(SelfReportModal, { k: evKeyNow(), onClose: () => setRepOpen(false), onSaved: () => setDayFor(evKeyNow(), (d) => ({ ...d, rt: { ...(d.rt || {}), b: { ...((d.rt || {}).b || {}), rep: true } } })) }),
+            React.createElement(CmdK, { open: kOpen, onClose: () => setKOpen(false), setTab }),
+            React.createElement("nav", { className: "mp-nav" },
+                React.createElement("button", { className: "mp-cmdk-btn", onClick: () => setKOpen(true) }, React.createElement(Sparkles, { size: 16 }), React.createElement("span", null, "Szukaj"), React.createElement("kbd", null, "Ctrl K")),
+                NAV.map((n, idx) => {
                 const Ic = n.icon;
-                const on = tab === n.id;
-                return (React.createElement("button", { key: n.id, onClick: () => { buzz(5); setTab(n.id); }, style: {
-                        background: "none", border: "none", cursor: "pointer", display: "flex", flexDirection: "column",
-                        alignItems: "center", gap: 4, padding: "6px 0", color: on ? "var(--gold2)" : "var(--faint)",
-                        transition: "color .2s", overflow: "hidden",
-                    } },
-                    React.createElement(Ic, { size: 19, strokeWidth: on ? 2.5 : 2 }),
-                    React.createElement("span", { style: { fontSize: 9, fontWeight: on ? 700 : 500, whiteSpace: "nowrap" } }, n.label)));
+                const on = curSec === n.id;
+                return React.createElement(React.Fragment, { key: n.id },
+                    idx === 2 && React.createElement("button", { className: "mp-fab", "aria-label": "Szybko dodaj", onClick: () => { buzz(8); setQaOpen(true); } }, React.createElement(Plus, { size: 26, strokeWidth: 2.2 }), React.createElement("span", null, "Dodaj")),
+                    React.createElement("button", { className: "mp-navbtn" + (on ? " on" : ""), onClick: () => { buzz(5); setTab(n.tabs[0][0]); } },
+                        React.createElement(Ic, { size: 20, strokeWidth: on ? 2 : 1.5 }),
+                        React.createElement("span", null, n.label)));
             })))));
+}
+/* ═══════════════ REDESIGN v2 (30.11.2026): sekcje, Dziś (wynik dnia), Sen, szybkie dodawanie, Ctrl+K ═══════════════ */
+const SECTIONS = [
+  { id: "home", label: "Dziś", icon: Sun, tabs: [["home", "Dziś"]] },
+  { id: "plan", label: "Plan", icon: CalendarDays, tabs: [["plan", "Plan dnia"], ["cal", "Kalendarz"], ["tasks", "Zadania"]] },
+  { id: "body", label: "Ciało", icon: Dumbbell, tabs: [["train", "Trening"], ["diet", "Żywienie"], ["sleep", "Sen"]] },
+  { id: "biz", label: "Biznes", icon: Target, tabs: [["bizplan", "BiznesPlan"], ["money", "Finanse"], ["trade", "Trading"]] },
+  { id: "head", label: "Głowa", icon: Sparkles, tabs: [["habits", "Nawyki"], ["ai", "Druga Głowa"], ["rozwoj", "Rozwój"]] },
+];
+const SECTION_TABS = SECTIONS.flatMap((s) => s.tabs.map(([id]) => id));
+const sectionOf = (tab) => (SECTIONS.find((s) => s.tabs.some(([id]) => id === tab)) || SECTIONS[4]).id;
+const EXTRA_TABS = [["shifts", "Generator zmian"], ["alarms", "Alarmy"], ["books", "Książki"], ["resilience", "Odporność psychiczna"], ["review", "Przegląd tygodnia"], ["cel", "Cel"], ["health", "Zdrowie"], ["looksmax", "Looksmax"], ["testo", "Testosteron"], ["charisma", "Charyzma"], ["glos", "Głos"], ["medytacja", "Medytacja"], ["devpath", "Ścieżka rozwoju"], ["saas", "SaaS"], ["aitools", "Narzędzia AI"], ["brama", "Brama"]];
+const noEmoji = (s) => String(s || "").replace(/^[\s\p{Extended_Pictographic}️‍☀-➿]+/u, "").trim();
+const fmtLeft = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + " min" : ""}`.trim() : `${m} min`);
+function SubTabs({ tab, setTab }) {
+  const sec = SECTIONS.find((s) => s.tabs.some(([id]) => id === tab));
+  if (!sec || sec.tabs.length < 2) return null;
+  return React.createElement("div", { className: "mp-subtabs noscroll" }, sec.tabs.map(([id, l]) => React.createElement("button", { key: id, className: id === tab ? "on" : "", onClick: () => { buzz(4); setTab(id); } }, l)));
+}
+function CountNum({ value, suffix = "" }) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setV(value); return; }
+    let raf, t0; const from = v;
+    const step = (t) => { if (!t0) t0 = t; const p = Math.min(1, (t - t0) / 650); setV(Math.round(from + (value - from) * (1 - Math.pow(1 - p, 3)))); if (p < 1) raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step); return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return React.createElement(React.Fragment, null, v, suffix);
+}
+/* Wynik dnia = % odhaczonego planu dnia; seria = dni z rzędu z wynikiem ≥ 80% (od świeżego startu) */
+function planScore(events, tasks, k, daily, habits) {
+  try { const s = weekDayStats(events, tasks, k, daily, habits || [], 1); return { pct: s.planTot ? Math.round((s.planDone / s.planTot) * 100) : 0, rows: s.rows, done: s.planDone, tot: s.planTot }; }
+  catch (e) { return { pct: 0, rows: [], done: 0, tot: 0 }; }
+}
+function TodayHero({ events, tasks, setTasks, daily, day, setDayFor, habits, profile, setTab, calT, kcal, sleepH }) {
+  const tk = todayKey();
+  const [, tick] = useState(0);
+  useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 30000); return () => clearInterval(t); }, []);
+  const S = planScore(events, tasks, tk, daily, habits);
+  const fresh = (profile && profile.freshStart) || "2000-01-01";
+  const { streak, best } = useMemo(() => {
+    let s = 0, b = 0, run = 0, cur = addDays(tk, -1);
+    const days = [];
+    for (let i = 0; i < 120 && cur >= fresh; i++) { days.push(cur); cur = addDays(cur, -1); }
+    const ok = days.map((k) => planScore(events, tasks, k, daily, habits).pct >= 80);
+    for (const o of ok) { if (o) s++; else break; }
+    if (S.pct >= 80) s++;
+    for (let i = ok.length - 1; i >= 0; i--) { run = ok[i] ? run + 1 : 0; b = Math.max(b, run); }
+    return { streak: s, best: Math.max(b, s) };
+  }, [daily, events, tasks, tk, S.pct >= 80]);
+  const now = (() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); })();
+  const open = S.rows.filter((r) => !r.done).map((r) => r.i).sort((a, b) => a.t0 - b.t0);
+  const late = open.filter((i) => i.t1 < now);
+  const next = open.find((i) => i.t1 >= now) || null;
+  const sh = dayShift(events, tk);
+  const SHC = { Ranka: "#F59E0B", "Popołudnie": "#F97316", Nocka: "#6366F1" };
+  const pct = S.pct;
+  const record = streak >= 3 && streak >= best;
+  const doNext = (i) => {
+    buzz([10, 30, 10]);
+    if (i.kind === "task") setTasks((T) => ({ ...T, items: T.items.map((t) => t.id === i.task.id ? { ...t, done: true } : t) }));
+    else if (i.kind === "block") setDayFor(tk, (d) => ({ ...d, rt: { ...(d.rt || {}), b: { ...((d.rt || {}).b || {}), [i.bid]: true } } }));
+    else if (i.kind === "meal") setDayFor(tk, (d) => ({ ...d, mplan: { ...(d.mplan || {}), [i.mid]: { ...((d.mplan || {})[i.mid] || {}), done: true } } }));
+    else setTab("plan");
+  };
+  const kcalPct = calT ? Math.round((kcal / calT) * 100) : 0;
+  const kpi = (label, val, sub, tone, onClick) => React.createElement("button", { className: "mp-kpi", onClick }, React.createElement("div", { className: "l" }, label), React.createElement("div", { className: "v", style: { color: tone || "var(--text)" } }, val), React.createElement("div", { className: "s" }, sub));
+  return React.createElement("div", { className: "mp-today" },
+    React.createElement("div", { className: "mp-hero" + (pct === 100 ? " full" : "") },
+      React.createElement(Ring, { pct, size: typeof window !== "undefined" && window.innerWidth < 420 ? 150 : 196, stroke: 13, color: pct === 100 ? "var(--prize)" : "var(--green)", track: "rgba(255,255,255,.06)", glow: pct === 100 },
+        React.createElement("div", null,
+          React.createElement("div", { className: "mp-hero-num" }, React.createElement(CountNum, { value: pct }), React.createElement("span", null, "%")),
+          React.createElement("div", { className: "mp-hero-lbl" }, "wynik dnia"))),
+      React.createElement("div", { className: "mp-hero-side" },
+        React.createElement("div", { className: "mp-streak" + (record ? " rec" : "") },
+          React.createElement(Flame, { size: 20, color: "var(--prize)", fill: streak ? "var(--prize)" : "none" }),
+          React.createElement("b", null, streak), React.createElement("span", null, "seria")),
+        React.createElement("div", { className: "mp-hero-sub" }, record ? "Rekord serii" : best > streak ? `rekord ${best} dni` : "dni z planem ≥ 80%"),
+        React.createElement("div", { className: "mp-hero-sub" }, `${S.done} z ${S.tot} zrobione`),
+        sh && sh !== "Wolne" && React.createElement("div", { className: "mp-shift", style: { "--c": SHC[sh] || "#9CA3AF" } }, sh),
+        (!sh || sh === "Wolne") && React.createElement("div", { className: "mp-shift", style: { "--c": "#10B981" } }, "Wolne"))),
+    next ? React.createElement("div", { className: "mp-next" + (now >= next.t0 ? " now" : "") },
+      React.createElement("div", { className: "mp-next-top" },
+        React.createElement("span", null, now >= next.t0 ? "Teraz" : "Następne"),
+        React.createElement("span", { className: "mp-next-time" }, now >= next.t0 ? `zostało ${fmtLeft(Math.max(0, next.t1 - now))}` : `za ${fmtLeft(next.t0 - now)} · ${m2hm(next.t0)}`)),
+      React.createElement("div", { className: "mp-next-title" }, noEmoji(next.title)),
+      React.createElement("div", { className: "mp-next-row" },
+        React.createElement("button", { className: "mp-btn-primary", onClick: () => doNext(next) }, React.createElement(Check, { size: 18 }), next.kind === "rout" ? "Otwórz w planie" : "Zrobione"),
+        React.createElement("button", { className: "mp-btn-ghost", onClick: () => setTab("plan") }, "Plan dnia"))) :
+      React.createElement("div", { className: "mp-next" }, React.createElement("div", { className: "mp-next-title" }, S.tot ? "Plan na dziś domknięty" : "Brak planu na dziś"), React.createElement("div", { className: "mp-hero-sub" }, S.tot ? "Stać Cię na więcej — dorzuć zadanie albo odpocznij świadomie." : "Dodaj zmianę albo zadania w Planie.")),
+    late.length > 0 && React.createElement("button", { className: "mp-late", onClick: () => setTab("plan") }, React.createElement(AlertTriangle, { size: 16 }), `${late.length} po czasie · ${noEmoji(late[0].title).split(/[·(]/)[0].trim().slice(0, 34)}${late.length > 1 ? ` +${late.length - 1}` : ""}`),
+    React.createElement("div", { className: "mp-kpis" },
+      kpi("Sen", sleepH ? `${sleepH.toFixed(1).replace(".", ",")} h` : "—", sleepH ? (sleepH >= 7.5 ? "cel 7,5 h ✓" : `brakuje ${(7.5 - sleepH).toFixed(1).replace(".", ",")} h`) : "wpisz pobudkę", sleepH ? (sleepH >= 7 ? "var(--text)" : "var(--amber)") : "var(--muted)", () => setTab("sleep")),
+      kpi("Trening", day.workoutDone ? "Zrobiony" : "—", day.workoutDone ? "zaliczony" : "jeszcze nie", day.workoutDone ? "var(--green)" : "var(--text)", () => setTab("train")),
+      kpi("Makro", kcal ? `${kcalPct}%` : "—", kcal ? `${Math.round(kcal)} z ${Math.round(calT || 0)}` : "nic nie wpisane", kcal ? (kcalPct >= 90 && kcalPct <= 115 ? "var(--green)" : "var(--amber)") : "var(--muted)", () => setTab("diet"))));
+}
+function SleepView({ daily, events, profile, setProfile, setDayFor, day }) {
+  const tk = todayKey();
+  const mp = day.mplan || {};
+  let sp = {}; try { sp = sleepPlan(events, tk, null, daily) || {}; } catch (e) { sp = {}; }
+  const hOf = (k) => { const m = ((daily || {})[k] || {}).mplan || {}; return m.logSaved && +m.sleepMin > 0 ? +m.sleepMin / 60 : 0; };
+  const days = [...Array(7)].map((_, i) => addDays(tk, i - 6));
+  const hs = days.map(hOf);
+  const have = hs.filter((x) => x > 0);
+  const avg = have.length ? have.reduce((a, b) => a + b, 0) / have.length : 0;
+  const today = hOf(tk);
+  const diff = today && avg ? today - avg : 0;
+  const wakeFact = mp.logSaved ? hm2m(mp.wake) : null;
+  const late = wakeFact != null && sp.plannedWake != null ? wakeFact - sp.plannedWake : null;
+  const mx = Math.max(9, ...hs);
+  return React.createElement("div", null,
+    React.createElement("header", { className: "mp-sechead" }, React.createElement("div", { className: "k" }, "Sen"), React.createElement("h1", null, "Regeneracja")),
+    React.createElement(Card, { style: { marginTop: 14 } },
+      React.createElement("div", { className: "mp-l" }, "Ostatni sen"),
+      React.createElement("div", { className: "mp-big", style: { color: today ? (today >= 7.5 ? "var(--text)" : "var(--amber)") : "var(--muted)" } }, today ? `${today.toFixed(1).replace(".", ",")} h` : "—"),
+      avg > 0 && today > 0 && React.createElement("div", { className: "mp-trend", style: { color: Math.abs(diff) < 0.05 ? "var(--muted)" : diff > 0 ? "var(--green)" : "var(--red)" } }, Math.abs(diff) < 0.05 ? "= średnia 7 dni" : `${diff > 0 ? "↑" : "↓"} ${Math.abs(diff).toFixed(1).replace(".", ",")} h vs średnia 7 dni`),
+      React.createElement("div", { className: "mp-kpis", style: { marginTop: 14 } },
+        React.createElement("div", { className: "mp-kpi" }, React.createElement("div", { className: "l" }, "Pobudka plan"), React.createElement("div", { className: "v" }, sp.plannedWake != null ? m2hm(sp.plannedWake) : "—"), React.createElement("div", { className: "s" }, "wg zmiany")),
+        React.createElement("div", { className: "mp-kpi" }, React.createElement("div", { className: "l" }, "Pobudka fakt"), React.createElement("div", { className: "v", style: { color: late == null ? "var(--muted)" : late > 15 ? "var(--red)" : "var(--green)" } }, wakeFact != null ? m2hm(wakeFact) : "—"), React.createElement("div", { className: "s" }, late == null ? "wpisz poniżej" : late > 0 ? `+${late} min` : late < 0 ? `${late} min` : "co do minuty")),
+        React.createElement("div", { className: "mp-kpi" }, React.createElement("div", { className: "l" }, "Średnia 7 dni"), React.createElement("div", { className: "v" }, avg ? `${avg.toFixed(1).replace(".", ",")} h` : "—"), React.createElement("div", { className: "s" }, `${have.length}/7 nocy`)))),
+    React.createElement(Card, { style: { marginTop: 12 } },
+      React.createElement("div", { className: "mp-l" }, "Ostatnie 7 nocy"),
+      React.createElement("div", { className: "mp-bars" }, days.map((k, i) => React.createElement("div", { key: k, className: "b" },
+        React.createElement("div", { className: "bar", style: { height: `${Math.max(4, (hs[i] / mx) * 100)}%`, background: hs[i] ? (hs[i] >= 7.5 ? "var(--sleep)" : "rgba(99,102,241,.45)") : "rgba(255,255,255,.06)" } }),
+        React.createElement("div", { className: "d" }, new Date(k + "T12:00").toLocaleDateString("pl-PL", { weekday: "short" }).slice(0, 2)))))),
+    React.createElement(Card, { style: { marginTop: 12 } }, React.createElement("div", { className: "mp-l", style: { marginBottom: 6 } }, "Dziennik snu — dziś"),
+      React.createElement(SleepLog, { key: tk + (mp.logSaved ? "s" : ""), mp, onSave: (v) => setDayFor(tk, (d) => ({ ...d, mplan: { ...(d.mplan || {}), ...v } })) })),
+    React.createElement(HardSleepCard, { profile, setProfile, events, daily }));
+}
+function QuickAdd({ open, onClose, setTab, onReport }) {
+  const it = (Ic, label, sub, fn, tone) => React.createElement("button", { className: "mp-qa", onClick: () => { buzz(6); onClose(); fn(); } }, React.createElement("span", { className: "ic", style: { color: tone } }, React.createElement(Ic, { size: 22, strokeWidth: 1.6 })), React.createElement("span", { className: "t" }, label), React.createElement("span", { className: "s" }, sub));
+  return React.createElement(Sheet, { open, onClose, title: "Szybko dodaj" },
+    React.createElement("div", { className: "mp-qa-grid" },
+      it(Utensils, "Posiłek", "makro i kalorie", () => setTab("diet"), "var(--food)"),
+      it(Dumbbell, "Trening", "serie i rekordy", () => setTab("train"), "var(--train)"),
+      it(Pencil, "Notatka", "Druga Głowa", () => setTab("ai"), "var(--mind)"),
+      it(Quote, "Raport dnia", "bez ściemy", () => onReport(), "var(--prize)")));
+}
+function CmdK({ open, onClose, setTab }) {
+  const [q, setQ] = useState("");
+  const all = [...SECTIONS.flatMap((s) => s.tabs.map(([id, l]) => [id, l, s.label])), ...EXTRA_TABS.map(([id, l]) => [id, l, "Więcej"])];
+  const list = all.filter(([, l, s]) => !q.trim() || (l + " " + s).toLowerCase().includes(q.trim().toLowerCase())).slice(0, 12);
+  useEffect(() => { if (open) setQ(""); }, [open]);
+  if (!open) return null;
+  return React.createElement("div", { className: "mp-cmdk-wrap", onClick: onClose },
+    React.createElement("div", { className: "mp-cmdk", onClick: (e) => e.stopPropagation() },
+      React.createElement("input", { autoFocus: true, value: q, onChange: (e) => setQ(e.target.value), placeholder: "Szukaj: trening, sen, finanse…", onKeyDown: (e) => { if (e.key === "Enter" && list[0]) { setTab(list[0][0]); onClose(); } if (e.key === "Escape") onClose(); } }),
+      React.createElement("div", { className: "mp-cmdk-list" }, list.map(([id, l, s]) => React.createElement("button", { key: id, onClick: () => { setTab(id); onClose(); } }, React.createElement("span", null, l), React.createElement("span", { className: "s" }, s))))));
 }
 /* ───────────────────────── HOME / DASHBOARD ───────────────────────── */
 function TodayTasksCard({ tasks, setTasks, setTab }) {
@@ -2315,7 +2463,7 @@ function HardSleepCard({ profile, setProfile, events, daily, compact }) {
       React.createElement("div", { style: { fontFamily: "var(--mono)", fontWeight: 800, color: "var(--green2)" } }, "↑ " + (sp.s0 === "Nocka" && sp.sp !== "Nocka" ? m2hm(sp.plannedWake) : m2hm(sp.plannedWake))),
       React.createElement("div", { style: { fontFamily: "var(--mono)", fontWeight: 800, color: "var(--gold2)", width: 72, textAlign: "right" } }, sp.bed != null ? "↓ " + m2hm(sp.bed) : "↓ nocka")))));
 }
-function Home({ profile, setProfile, habits, supps, day, daily, setDayFor, tasks, setTasks, events, setEvents, finance, setFinance, setToast, diet, toggleHabit, setTab, resetStats, journal, setJournal, setDay }) {
+function Home({ profile, setProfile, habits, supps, day, daily, setDayFor, tasks, setTasks, events, setEvents, finance, setFinance, setToast, diet, toggleHabit, setTab, resetStats, journal, setJournal, setDay, view = "plan" }) {
     const [wOpen, setWOpen] = useState(false);
     const [wVal, setWVal] = useState(profile.weight);
     const [setOpen, setSetOpen] = useState(false);
@@ -2507,11 +2655,12 @@ function Home({ profile, setProfile, habits, supps, day, daily, setDayFor, tasks
                 React.createElement("div", { style: { color: "var(--muted)", fontSize: 13, fontWeight: 500, textTransform: "capitalize" } }, prettyDate()),
                 React.createElement("h1", { style: { margin: "3px 0 0", fontFamily: "var(--display)", fontSize: 27, fontWeight: 800, letterSpacing: "-.03em" } }, profile.name ? `Cześć, ${profile.name}` : "Master Plan")),
             React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } },
-                React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6, padding: "8px 13px", borderRadius: 99, background: "var(--surface)", border: "1px solid var(--line)" } },
+                view !== "today" && React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6, padding: "8px 13px", borderRadius: 99, background: "var(--surface)", border: "1px solid var(--line)" } },
                     React.createElement(Flame, { size: 16, color: allCore ? "var(--gold2)" : "var(--faint)", fill: allCore ? "var(--gold)" : "none" }),
                     React.createElement("span", { style: { fontFamily: "var(--display)", fontWeight: 800, fontSize: 15 } }, streak)),
                 React.createElement("button", { onClick: () => setSetOpen(true), style: { ...iconBtn, position: "relative" }, "aria-label": "Ustawienia" }, React.createElement(SyncDot, null),
                     React.createElement(Settings, { size: 18 })))),
+        view === "today" ? React.createElement(TodayHero, { events: events || [], tasks, setTasks, daily, day, setDayFor, habits, profile, setTab, calT: _calT, kcal: _kcalToday, sleepH: _sleepH }) : React.createElement(React.Fragment, null,
         React.createElement(DayAgendaCard, { events: events || [], setEvents, tasks, setTasks, day, setDay, setTab, daily, setDayFor, setProfile }),
         React.createElement(WinDayCard, { daily, day, setDay, habits, diet }),
         React.createElement(GoalMini, { setTab }),
@@ -2615,12 +2764,13 @@ function Home({ profile, setProfile, habits, supps, day, daily, setDayFor, tasks
                     React.createElement("div", { style: { fontSize: 12, color: "var(--faint)" } }, h.hint))));
         })),
         React.createElement("div", { style: { height: 8 } }),
+        ),
         React.createElement(Sheet, { open: wOpen, onClose: () => setWOpen(false), title: "Zaktualizuj wag\u0119" },
             React.createElement("label", { style: label }, "Aktualna waga (kg)"),
             React.createElement("input", { style: inputStyle, type: "number", inputMode: "decimal", value: wVal, onChange: (e) => setWVal(e.target.value), autoFocus: true }),
             React.createElement("button", { style: btnPrimary, onClick: () => { const v = parseFloat(wVal); if (!isNaN(v))
                     setProfile({ ...profile, weight: v }); setWOpen(false); } }, "Zapisz")),
-        React.createElement(DailyJournal, { journal: journal, setJournal: setJournal }),
+        view !== "today" && React.createElement(DailyJournal, { journal: journal, setJournal: setJournal }),
         React.createElement(Sheet, { open: setOpen, onClose: () => setSetOpen(false), title: "Ustawienia" },
             React.createElement(SyncPanel, null),
             React.createElement("label", { style: label }, "Twoje imi\u0119"),
@@ -7849,24 +7999,23 @@ function Charisma({ charisma, setCharisma }) {
             React.createElement("span", { style: { fontSize: 11, fontWeight: 800, color: "var(--faint)", minWidth: 24 } }, d),
             React.createElement("span", { style: { fontSize: 13, lineHeight: 1.45 } }, t)))))));
 }
-const rootBase = { background: "#07090d", minHeight: "100vh" };
+const rootBase = { background: "#0A0F0D", minHeight: "100vh" };
 /* ───────────────────────── styles ───────────────────────── */
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 .mp-root{
-  --bg:#100e13; --bg2:#17141c; --surface:#1c1822; --surface2:#251f2d;
-  --line:rgba(255,255,255,.06); --line2:rgba(255,255,255,.11);
-  --text:#f3eff5; --muted:#9c95a6; --faint:#645d6f;
-  --green:#23c66f; --green2:#5fe39a; --green-glow:rgba(35,198,111,.4);
-  --gold:#f7a83a; --gold2:#ffcf86; --red:#fb7185; --amber:#fbbf24; --blue:#7aa2ff;
-  --display:'Sora',sans-serif; --body:'Hanken Grotesk',sans-serif;
-  --shadow:0 8px 26px -14px rgba(0,0,0,.75), 0 1px 0 rgba(255,255,255,.045) inset;
+  --bg:#0A0F0D; --bg2:#0E1512; --surface:#121A16; --surface2:#18221D; --surface3:#1F2A24;
+  --line:rgba(255,255,255,.06); --line2:rgba(255,255,255,.10);
+  --text:#F5F7F6; --muted:#9CA3AF; --faint:#6B7280;
+  --green:#10B981; --green2:#34D399; --green-glow:rgba(16,185,129,.35);
+  --gold:#10B981; --gold2:#34D399; --prize:#D4A537; --prize2:#E9C25A;
+  --red:#EF4444; --amber:#F59E0B; --blue:#6366F1;
+  --sleep:#6366F1; --train:#F97316; --food:#22C55E; --biz:#D4A537; --mind:#8B5CF6;
+  --display:'Inter',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif;
+  --shadow:0 1px 0 rgba(255,255,255,.04) inset, 0 10px 30px -18px rgba(0,0,0,.8);
   --radius:16px;
-  font-family:var(--body); color:var(--text);
-  background:
-    radial-gradient(720px 480px at 50% -12%, rgba(247,168,58,.11), transparent 72%),
-    radial-gradient(560px 420px at 90% 6%, rgba(122,162,255,.055), transparent 72%),
-    var(--bg);
+  font-family:var(--body); color:var(--text); font-feature-settings:"tnum" 1, "cv11" 1;
+  background:radial-gradient(800px 420px at 50% -14%, rgba(16,185,129,.07), transparent 70%), var(--bg);
   -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
 }
 *{box-sizing:border-box;}
@@ -7887,15 +8036,92 @@ const CSS = `
 @media (min-width: 900px){
   .mp-shell{max-width:1180px !important; padding-left:236px !important; padding-bottom:48px !important;}
   .mp-content{max-width:880px; padding:0 28px !important;}
-  .mp-nav{top:0 !important; bottom:0 !important; right:auto !important; left:max(0px, calc(50% - 590px)) !important; width:220px; max-width:none !important; margin:0 !important;
-    grid-template-columns:1fr !important; align-content:start; gap:4px; padding:30px 12px !important; border-top:none !important; border-right:1px solid var(--line);}
-  .mp-nav::before{content:"MASTER PLAN"; display:block; font-family:var(--display); font-weight:800; font-size:20px; letter-spacing:-.02em; color:var(--text); padding:0 14px 22px;}
-  .mp-nav button{flex-direction:row !important; justify-content:flex-start; gap:12px !important; padding:11px 14px !important; border-radius:12px;}
-  .mp-nav button span{font-size:14px !important;}
-  .mp-nav button:hover{background:var(--surface) !important;}
   .mp-root .noscroll[style*="overflow-x"]{flex-wrap:wrap !important; overflow:visible !important; margin-left:0 !important; margin-right:0 !important; padding-left:0 !important; padding-right:0 !important;}
   .mp-sheet-wrap{align-items:center !important;}
   .mp-sheet{max-width:600px !important; border-radius:22px !important; border-bottom:1px solid var(--line) !important; max-height:88vh !important;}
+}
+
+/* ── redesign v2 ── */
+.mp-root [style*="font-weight: 800"]{font-weight:700 !important;}
+.mp-root h1{letter-spacing:-.025em;}
+.mp-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:460px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);align-items:end;
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:rgba(10,15,13,.86);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);border-top:1px solid var(--line);}
+.mp-nav .mp-cmdk-btn{display:none;}
+.mp-navbtn{background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 5px;min-height:48px;color:var(--faint);position:relative;}
+.mp-navbtn span{font-size:10.5px;font-weight:500;}
+.mp-navbtn.on{color:var(--text);}
+.mp-navbtn.on::before{content:"";position:absolute;top:-6px;left:28%;right:28%;height:2px;border-radius:2px;background:var(--green);}
+.mp-fab{border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;color:var(--muted);padding:0 0 5px;}
+.mp-fab svg{width:52px;height:52px;padding:13px;border-radius:18px;background:var(--green);color:#04120B;box-shadow:0 10px 26px -10px rgba(16,185,129,.7);margin-top:-22px;}
+.mp-fab span{font-size:10.5px;font-weight:500;}
+.mp-subtabs{display:flex;gap:6px;overflow-x:auto;padding:16px 0 2px;margin:0 -2px;}
+.mp-subtabs button{flex:none;height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line2);background:transparent;color:var(--muted);font-size:13.5px;font-weight:600;cursor:pointer;}
+.mp-subtabs button.on{background:var(--surface2);color:var(--text);border-color:rgba(16,185,129,.45);}
+.mp-today{padding-top:6px;}
+.mp-hero{display:flex;align-items:center;gap:22px;margin-top:14px;padding:20px;border-radius:22px;background:linear-gradient(160deg,var(--surface2),var(--surface));border:1px solid var(--line);box-shadow:var(--shadow);}
+.mp-hero.full{border-color:rgba(212,165,55,.45);box-shadow:0 0 0 1px rgba(212,165,55,.25),0 20px 50px -24px rgba(212,165,55,.45);}
+.mp-hero-num{font-size:52px;font-weight:600;letter-spacing:-.04em;line-height:1;}
+.mp-hero-num span{font-size:22px;color:var(--muted);margin-left:2px;}
+.mp-hero-lbl{font-size:12px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.08em;}
+.mp-hero-side{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;}
+.mp-streak{display:flex;align-items:baseline;gap:7px;color:var(--prize);}
+.mp-streak b{font-size:30px;font-weight:600;letter-spacing:-.03em;line-height:1;}
+.mp-streak span{font-size:13px;color:var(--muted);}
+.mp-streak.rec{text-shadow:0 0 18px rgba(212,165,55,.55);}
+.mp-hero-sub{font-size:12.5px;color:var(--muted);}
+.mp-shift{align-self:flex-start;margin-top:4px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 35%,transparent);}
+.mp-next{margin-top:12px;padding:16px;border-radius:18px;background:var(--surface);border:1px solid var(--line);}
+.mp-next.now{border-color:rgba(16,185,129,.45);}
+.mp-next-top{display:flex;justify-content:space-between;gap:10px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);}
+.mp-next.now .mp-next-top span:first-child{color:var(--green);}
+.mp-next-time{text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums;}
+.mp-next-title{font-size:19px;font-weight:600;margin-top:6px;line-height:1.3;letter-spacing:-.01em;}
+.mp-next-row{display:flex;gap:8px;margin-top:14px;}
+.mp-btn-primary{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:0;border-radius:14px;background:var(--green);color:#04120B;font-weight:600;font-size:15px;cursor:pointer;}
+.mp-btn-ghost{min-height:48px;padding:0 16px;border-radius:14px;border:1px solid var(--line2);background:transparent;color:var(--text);font-weight:600;font-size:14px;cursor:pointer;}
+.mp-late{margin-top:10px;width:100%;display:flex;align-items:center;gap:8px;text-align:left;min-height:46px;padding:10px 14px;border-radius:14px;border:1px solid rgba(239,68,68,.35);background:rgba(239,68,68,.08);color:#FCA5A5;font-size:13.5px;font-weight:600;cursor:pointer;}
+.mp-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;}
+.mp-kpi{text-align:left;padding:12px;border-radius:16px;background:var(--surface);border:1px solid var(--line);color:var(--text);cursor:pointer;min-width:0;}
+.mp-kpi .l{font-size:12px;color:var(--muted);}
+.mp-kpi .v{font-size:22px;font-weight:600;letter-spacing:-.02em;margin-top:4px;white-space:nowrap;}
+.mp-kpi .s{font-size:11.5px;color:var(--faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mp-sechead{padding-top:22px;}
+.mp-sechead .k{font-size:13px;color:var(--muted);}
+.mp-sechead h1{margin:2px 0 0;font-size:28px;font-weight:600;}
+.mp-l{font-size:12.5px;color:var(--muted);}
+.mp-big{font-size:46px;font-weight:600;letter-spacing:-.035em;margin-top:2px;}
+.mp-trend{font-size:13px;font-weight:600;margin-top:2px;}
+.mp-bars{display:flex;align-items:flex-end;gap:8px;height:110px;margin-top:12px;}
+.mp-bars .b{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;}
+.mp-bars .bar{width:100%;border-radius:8px;transition:height .4s cubic-bezier(.2,.8,.2,1);}
+.mp-bars .d{font-size:11px;color:var(--faint);text-transform:capitalize;}
+.mp-qa-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.mp-qa{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:104px;padding:16px;border-radius:18px;border:1px solid var(--line);background:var(--surface2);color:var(--text);cursor:pointer;text-align:left;}
+.mp-qa .ic{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.04);margin-bottom:6px;}
+.mp-qa .t{font-size:15.5px;font-weight:600;}
+.mp-qa .s{font-size:12.5px;color:var(--muted);}
+.mp-cmdk-wrap{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);display:flex;justify-content:center;align-items:flex-start;padding-top:12vh;}
+.mp-cmdk{width:min(560px,92vw);border-radius:18px;background:var(--surface);border:1px solid var(--line2);box-shadow:0 30px 80px -30px #000;overflow:hidden;animation:fade .18s ease;}
+.mp-cmdk input{width:100%;height:56px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);font-size:16px;padding:0 18px;outline:none;font-family:inherit;}
+.mp-cmdk-list{max-height:50vh;overflow:auto;padding:6px;}
+.mp-cmdk-list button{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:var(--text);font-size:15px;cursor:pointer;text-align:left;}
+.mp-cmdk-list button:hover{background:var(--surface2);}
+.mp-cmdk-list .s{font-size:12px;color:var(--faint);}
+@media (prefers-reduced-motion: reduce){ .mp-root *{animation:none !important;transition:none !important;} }
+@media (min-width: 900px){
+  .mp-nav{top:0;bottom:0;right:auto;left:max(0px, calc(50% - 590px));width:224px;max-width:none;margin:0;grid-template-columns:1fr;align-content:start;align-items:stretch;gap:2px;padding:28px 12px;border-top:0;border-right:1px solid var(--line);background:var(--bg);}
+  .mp-nav::before{order:-3;content:"MASTER PLAN";display:block;font-weight:700;font-size:15px;letter-spacing:.06em;color:var(--text);padding:0 12px 18px;}
+  .mp-nav .mp-cmdk-btn{order:-2;display:flex;align-items:center;gap:10px;margin:0 0 14px;height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--line2);background:var(--surface);color:var(--muted);font-size:13.5px;cursor:pointer;}
+  .mp-nav .mp-cmdk-btn kbd{margin-left:auto;font-family:inherit;font-size:11px;color:var(--faint);border:1px solid var(--line2);border-radius:6px;padding:1px 6px;}
+  .mp-navbtn{flex-direction:row;justify-content:flex-start;gap:12px;padding:0 12px;min-height:44px;border-radius:12px;transition:background .18s ease,color .18s ease;}
+  .mp-navbtn span{font-size:14.5px;}
+  .mp-navbtn:hover{background:var(--surface);color:var(--text);}
+  .mp-navbtn.on{background:var(--surface2);}
+  .mp-navbtn.on::before{top:10px;bottom:10px;left:0;right:auto;width:3px;height:auto;}
+  .mp-fab{order:-1;flex-direction:row;justify-content:center;gap:8px;min-height:44px;margin-bottom:14px;border-radius:12px;background:var(--green);color:#04120B;font-weight:600;}
+  .mp-fab svg{width:20px;height:20px;padding:0;margin:0;background:none;box-shadow:none;color:#04120B;}
+  .mp-fab span{font-size:14.5px;font-weight:600;}
+  .mp-hero{padding:28px;}
 }
 input::placeholder,textarea::placeholder{color:var(--faint);}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
