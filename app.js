@@ -1280,6 +1280,7 @@ export default function App() {
     const [qaOpen, setQaOpen] = useState(false);
     const [repOpen, setRepOpen] = useState(false);
     const [kOpen, setKOpen] = useState(false);
+    const [blkOpen, setBlkOpen] = useState(() => { try { return /[?&]blokada=1/.test(window.location.search || ""); } catch (e) { return false; } });
     useEffect(() => { const h = (e) => { if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); setKOpen((x) => !x); } }; window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, []);
     useEffect(() => { window.__mpSetTab = setTab; }, []); // testy automatyczne (zrzuty wszystkich ekranów)
     const [profile, setProfile] = useState({ name: "", weight: 78, start: 78, goal: 88, height: 198, workoutGoal: 12, reminders: { affirm: { on: false, time: "08:00" }, save: { on: false, time: "20:00" }, briefing: { on: false, time: "07:00" } } });
@@ -1805,6 +1806,7 @@ export default function App() {
             React.createElement(QuickAdd, { open: qaOpen, onClose: () => setQaOpen(false), setTab, onReport: () => setRepOpen(true) }),
             repOpen && React.createElement(SelfReportModal, { k: evKeyNow(), onClose: () => setRepOpen(false), onSaved: () => setDayFor(evKeyNow(), (d) => ({ ...d, rt: { ...(d.rt || {}), b: { ...((d.rt || {}).b || {}), rep: true } } })) }),
             React.createElement(CmdK, { open: kOpen, onClose: () => setKOpen(false), setTab }),
+            blkOpen && React.createElement(BlockScreen, { events: events || [], tasks, setTasks, daily, setDayFor, habits, onClose: () => { setBlkOpen(false); try { history.replaceState(null, "", window.location.pathname); } catch (e) { } } }),
             React.createElement("nav", { className: "mp-nav" },
                 React.createElement("button", { className: "mp-cmdk-btn", onClick: () => setKOpen(true) }, React.createElement(Sparkles, { size: 16 }), React.createElement("span", null, "Szukaj"), React.createElement("kbd", null, "Ctrl K")),
                 NAV.map((n, idx) => {
@@ -1820,14 +1822,14 @@ export default function App() {
 /* ═══════════════ REDESIGN v2 (30.11.2026): sekcje, Dziś (wynik dnia), Sen, szybkie dodawanie, Ctrl+K ═══════════════ */
 const SECTIONS = [
   { id: "home", label: "Dziś", icon: Sun, tabs: [["home", "Dziś"]] },
-  { id: "plan", label: "Plan", icon: CalendarDays, tabs: [["plan", "Plan dnia"], ["cal", "Kalendarz"], ["tasks", "Zadania"]] },
-  { id: "body", label: "Ciało", icon: Dumbbell, tabs: [["train", "Trening"], ["diet", "Żywienie"], ["sleep", "Sen"]] },
-  { id: "biz", label: "Biznes", icon: Target, tabs: [["bizplan", "BiznesPlan"], ["money", "Finanse"], ["trade", "Trading"]] },
-  { id: "head", label: "Głowa", icon: Sparkles, tabs: [["habits", "Nawyki"], ["ai", "Druga Głowa"], ["rozwoj", "Rozwój"]] },
+  { id: "plan", label: "Plan", icon: CalendarDays, tabs: [["plan", "Plan dnia"], ["cal", "Kalendarz"], ["tasks", "Zadania"], ["shifts", "Zmiany"], ["alarms", "Alarmy"], ["review", "Przegląd tygodnia"]] },
+  { id: "body", label: "Ciało", icon: Dumbbell, tabs: [["train", "Trening"], ["diet", "Żywienie"], ["sleep", "Sen"], ["health", "Zdrowie"], ["looksmax", "Looksmax"], ["testo", "Testosteron"]] },
+  { id: "biz", label: "Biznes", icon: Target, tabs: [["bizplan", "BiznesPlan"], ["money", "Finanse"], ["trade", "Trading"], ["saas", "SaaS"], ["cel", "Cel"], ["brama", "Brama wyjścia"], ["aitools", "Narzędzia AI"]] },
+  { id: "head", label: "Głowa", icon: Sparkles, tabs: [["habits", "Nawyki"], ["ai", "Druga Głowa"], ["rozwoj", "Rozwój"], ["resilience", "Odporność"], ["medytacja", "Medytacja"], ["charisma", "Charyzma"], ["glos", "Głos i postawa"], ["books", "Książki"], ["devpath", "Ścieżka"]] },
 ];
 const SECTION_TABS = SECTIONS.flatMap((s) => s.tabs.map(([id]) => id));
 const sectionOf = (tab) => (SECTIONS.find((s) => s.tabs.some(([id]) => id === tab)) || SECTIONS[4]).id;
-const EXTRA_TABS = [["shifts", "Generator zmian"], ["alarms", "Alarmy"], ["books", "Książki"], ["resilience", "Odporność psychiczna"], ["review", "Przegląd tygodnia"], ["cel", "Cel"], ["health", "Zdrowie"], ["looksmax", "Looksmax"], ["testo", "Testosteron"], ["charisma", "Charyzma"], ["glos", "Głos"], ["medytacja", "Medytacja"], ["devpath", "Ścieżka rozwoju"], ["saas", "SaaS"], ["aitools", "Narzędzia AI"], ["brama", "Brama"]];
+const EXTRA_TABS = [];
 const noEmoji = (s) => String(s || "").replace(/^[\s\p{Extended_Pictographic}️‍☀-➿]+/u, "").trim();
 const fmtLeft = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + " min" : ""}`.trim() : `${m} min`);
 function SubTabs({ tab, setTab }) {
@@ -1911,6 +1913,30 @@ function TodayHero({ events, tasks, setTasks, daily, day, setDayFor, habits, pro
       kpi("Sen", sleepH ? `${sleepH.toFixed(1).replace(".", ",")} h` : "—", sleepH ? (sleepH >= 7.5 ? "cel 7,5 h ✓" : `brakuje ${(7.5 - sleepH).toFixed(1).replace(".", ",")} h`) : "wpisz pobudkę", sleepH ? (sleepH >= 7 ? "var(--text)" : "var(--amber)") : "var(--muted)", () => setTab("sleep")),
       kpi("Trening", day.workoutDone ? "Zrobiony" : "—", day.workoutDone ? "zaliczony" : "jeszcze nie", day.workoutDone ? "var(--green)" : "var(--text)", () => setTab("train")),
       kpi("Makro", kcal ? `${kcalPct}%` : "—", kcal ? `${Math.round(kcal)} z ${Math.round(calT || 0)}` : "nic nie wpisane", kcal ? (kcalPct >= 90 && kcalPct <= 115 ? "var(--green)" : "var(--amber)") : "var(--muted)", () => setTab("diet"))));
+}
+function BlockScreen({ events, tasks, setTasks, daily, setDayFor, habits, onClose }) {
+  const tk = todayKey();
+  const S = planScore(events, tasks, tk, daily, habits);
+  const d = new Date(); const now = d.getHours() * 60 + d.getMinutes();
+  const late = S.rows.filter((r) => !r.done && r.i.t1 < now && r.i.kind !== "shift" && r.i.kind !== "sleep").map((r) => r.i);
+  const next = S.rows.filter((r) => !r.done && r.i.t1 >= now).map((r) => r.i).sort((a, b) => a.t0 - b.t0)[0];
+  const snoozes = (((daily || {})[tk] || {}).blk || []).length;
+  const mark = (i) => {
+    buzz([10, 30, 10]);
+    if (i.kind === "task") setTasks((T) => ({ ...T, items: T.items.map((t) => t.id === i.task.id ? { ...t, done: true } : t) }));
+    else if (i.kind === "block") setDayFor(tk, (x) => ({ ...x, rt: { ...(x.rt || {}), b: { ...((x.rt || {}).b || {}), [i.bid]: true } } }));
+    else if (i.kind === "meal") setDayFor(tk, (x) => ({ ...x, mplan: { ...(x.mplan || {}), [i.mid]: { ...((x.mplan || {})[i.mid] || {}), done: true } } }));
+  };
+  const snooze = () => { setDayFor(tk, (x) => ({ ...x, blk: [...(x.blk || []), { ts: Date.now(), late: late.length }] })); onClose(); };
+  return React.createElement("div", { className: "mp-block" },
+    React.createElement("div", { className: "mp-block-in" },
+      React.createElement("div", { className: "mp-block-k" }, late.length ? "Stop." : "Czysto."),
+      React.createElement("h1", null, late.length ? `${late.length} ${late.length === 1 ? "rzecz czeka" : "rzeczy czekają"} po czasie` : "Plan idzie zgodnie z rozkładem"),
+      React.createElement("div", { className: "mp-block-sub" }, late.length ? "Najpierw plan, potem scrollowanie. Odhacz albo przyznaj się, że odkładasz." : next ? `Następne: ${noEmoji(next.title)} o ${m2hm(next.t0)}` : "Wszystko na dziś zrobione."),
+      React.createElement("div", { className: "mp-block-list" }, late.slice(0, 6).map((i) => React.createElement("div", { key: i.id || i.title, className: "row" },
+        React.createElement("div", null, React.createElement("div", { className: "t" }, noEmoji(i.title)), React.createElement("div", { className: "s" }, `${m2hm(i.t0)}–${m2hm(i.t1)} · ${Math.max(0, now - i.t1)} min po czasie`)),
+        ["task", "block", "meal"].includes(i.kind) ? React.createElement("button", { onClick: () => mark(i) }, React.createElement(Check, { size: 18 }), "Zrobione") : null))),
+      late.length ? React.createElement("button", { className: "mp-block-snooze", onClick: snooze }, `Odkładam — zapisz to w raporcie${snoozes ? ` (dziś już ${snoozes}×)` : ""}`) : React.createElement("button", { className: "mp-btn-primary", style: { marginTop: 18, width: "100%" }, onClick: onClose }, "Wracam do roboty")));
 }
 function SleepView({ daily, events, profile, setProfile, setDayFor, day }) {
   const tk = todayKey();
@@ -8042,6 +8068,18 @@ const CSS = `
 }
 
 /* ── redesign v2 ── */
+.mp-block{position:fixed;inset:0;z-index:300;background:radial-gradient(600px 400px at 50% 0%,rgba(239,68,68,.16),transparent 70%),#0A0F0D;overflow:auto;padding:calc(28px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));animation:fade .2s ease;}
+.mp-block-in{max-width:520px;margin:0 auto;}
+.mp-block-k{font-size:14px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--red);}
+.mp-block h1{font-size:30px;font-weight:700;line-height:1.15;margin:8px 0 0;}
+.mp-block-sub{font-size:15px;color:var(--muted);margin-top:10px;line-height:1.45;}
+.mp-block-list{margin-top:18px;display:flex;flex-direction:column;gap:8px;}
+.mp-block-list .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px;border-radius:16px;background:var(--surface);border:1px solid rgba(239,68,68,.3);}
+.mp-block-list .t{font-size:15.5px;font-weight:600;}
+.mp-block-list .s{font-size:12.5px;color:#FCA5A5;margin-top:3px;}
+.mp-block-list button{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--green);color:#04120B;font-weight:600;cursor:pointer;}
+.mp-block-snooze{margin-top:18px;width:100%;min-height:48px;border-radius:14px;border:1px solid var(--line2);background:transparent;color:var(--muted);font-size:14px;cursor:pointer;}
+
 .mp-root [style*="font-weight: 800"]{font-weight:700 !important;}
 .mp-root h1{letter-spacing:-.025em;}
 .mp-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:460px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);align-items:end;

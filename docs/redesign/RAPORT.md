@@ -11,6 +11,10 @@
 - **Sen (nowy ekran)**: ostatni sen + trend vs średnia 7 dni, pobudka plan vs fakt, słupki 7 nocy, dziennik snu (ten sam zapis co w Diecie), nienegocjowalne pory snu.
 - Bottom sheet „Szybko dodaj”, `prefers-reduced-motion` respektowane, przyciski ≥ 44–48 px, safe-area iOS.
 
+## Etap 2 (30.11 wieczór)
+- Wszystkie kategorie z poprzedniej wersji widoczne jako podzakładki sekcji (Plan: +Zmiany, Alarmy, Przegląd tygodnia · Ciało: +Zdrowie, Looksmax, Testosteron · Biznes: +SaaS, Cel, Brama wyjścia, Narzędzia AI · Głowa: +Odporność, Medytacja, Charyzma, Głos i postawa, Książki, Ścieżka).
+- Ekran blokady `?blokada=1`: pełny ekran z rzeczami po czasie, „Zrobione” przy każdej, „Odkładam” zapisuje się w dniu (`blk`) i trafia do raportu.
+
 ## Bezpieczeństwo danych
 - Zero zmian kluczy localStorage, struktur zapisu i synchronizacji. Nowe ekrany czytają i zapisują te same pola (`mp_daily_v4.*.rt.b`, `mplan`, `mp_tasks_v1`).
 
