@@ -2680,8 +2680,9 @@ function Home({ profile, setProfile, habits, supps, day, daily, setDayFor, tasks
         return s;
     }, [daily, coreHabits]);
     /* finance snapshot */
-    const month = monthKey();
-    const txM = finance.tx.filter((t) => (t.date || "").slice(0, 7) === month);
+    /* Budżet liczony w cyklu wypłaty (jak Analiza), nie w miesiącu kalendarzowym — 1. dnia miesiąca nic nie „znika” */
+    const _cyc = finCycle(finance, todayKey());
+    const txM = finance.tx.filter((t) => (t.date || "") >= _cyc.start && (t.date || "") < _cyc.end);
     const spent = txM.filter((t) => t.type === "expense").reduce((a, b) => a + b.amount, 0);
     const totalLimit = (finance.cats || []).reduce((a, c) => a + Math.round((finance.capital || 0) * (c.pct || 0) / 100), 0);
     const budgetPct = totalLimit ? Math.round((spent / totalLimit) * 100) : 0;
@@ -3904,8 +3905,9 @@ function Money({ finance, setFinance, events, setTab, setToast, setShopping, dai
     const [pjYears, setPjYears] = useState(10);
     const [pjRate, setPjRate] = useState(7);
     const [pjStart, setPjStart] = useState(0);
-    const month = monthKey();
-    const txM = finance.tx.filter((t) => (t.date || "").slice(0, 7) === month);
+    /* Budżet liczony w cyklu wypłaty (jak Analiza), nie w miesiącu kalendarzowym — 1. dnia miesiąca nic nie „znika” */
+    const _cyc = finCycle(finance, todayKey());
+    const txM = finance.tx.filter((t) => (t.date || "") >= _cyc.start && (t.date || "") < _cyc.end);
     const spentOf = (cid) => txM.filter((t) => t.type === "expense" && t.cat === cid).reduce((a, b) => a + b.amount, 0);
     const totalSpent = txM.filter((t) => t.type === "expense").reduce((a, b) => a + b.amount, 0);
     const cap = finance.capital || 0;
@@ -4136,7 +4138,7 @@ function Money({ finance, setFinance, events, setTab, setToast, setShopping, dai
                     "% kapita\u0142u"))),
         React.createElement(Card, { style: { marginTop: 16 } },
             React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 } },
-                React.createElement("div", { style: { fontFamily: "var(--display)", fontWeight: 700, fontSize: 15 } }, "Bilans miesi\u0105ca"),
+                React.createElement("div", { style: { fontFamily: "var(--display)", fontWeight: 700, fontSize: 15 } }, "Bilans cyklu wyp\u0142aty"),
                 saveRate != null && React.createElement("div", { style: { fontSize: 12, fontWeight: 700, color: saveRate >= 20 ? "var(--green2)" : saveRate >= 0 ? "var(--gold2)" : "var(--red)" } },
                     saveRate,
                     "% od\u0142o\u017Cone")),
@@ -4144,7 +4146,7 @@ function Money({ finance, setFinance, events, setTab, setToast, setShopping, dai
                 React.createElement("div", { style: { fontFamily: "var(--display)", fontWeight: 800, fontSize: 15.5, color: r[2] } }, eur(r[1])),
                 React.createElement("div", { style: { fontSize: 10.5, color: "var(--muted)", marginTop: 2 } }, r[0]))))),
             topSpend.length > 0 && (React.createElement("div", { style: { marginTop: 14 } },
-                React.createElement("div", { style: { fontSize: 11.5, color: "var(--muted)", fontWeight: 600, marginBottom: 8 } }, "Gdzie id\u0105 pieni\u0105dze (ten miesi\u0105c)"),
+                React.createElement("div", { style: { fontSize: 11.5, color: "var(--muted)", fontWeight: 600, marginBottom: 8 } }, "Gdzie id\u0105 pieni\u0105dze (ten cykl)"),
                 topSpend.map((r) => (React.createElement("div", { key: r[0], style: { marginBottom: 8 } },
                     React.createElement("div", { style: { display: "flex", justifyContent: "space-between", fontSize: 12.5, marginBottom: 3 } },
                         React.createElement("span", { style: { color: "var(--text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "68%" } }, r[0]),
@@ -4215,7 +4217,7 @@ function Money({ finance, setFinance, events, setTab, setToast, setShopping, dai
                     "Oszcz\u0119dno\u015Bci ",
                     savingsRate,
                     "%")),
-            React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", fontWeight: 600 } }, "Bilans miesi\u0105ca"),
+            React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", fontWeight: 600 } }, "Bilans cyklu wyp\u0142aty"),
             React.createElement("div", { style: { fontFamily: "var(--display)", fontWeight: 800, fontSize: 38, letterSpacing: "-.04em", color: net >= 0 ? "var(--green2)" : "var(--red)", lineHeight: 1.1, marginTop: 2 } },
                 net >= 0 ? "+" : "",
                 eur(net)),
