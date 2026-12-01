@@ -3928,7 +3928,7 @@ function Money({ finance, setFinance, events, setTab, setToast, setShopping, dai
     const breakdown = finance.cats.map((c) => ({ ...c, sp: spentOf(c.id) })).filter((c) => c.sp > 0).sort((a, b) => b.sp - a.sp);
     const tip = SAVING_TIPS[dayOfYear() % SAVING_TIPS.length];
     const liveRound = (type === "expense" && finance.roundUp && parseFloat(amount) > 0) ? roundUpOf(parseFloat(amount)) : 0;
-    const monthName = PL_MON[new Date().getMonth()];
+    const monthName = `Cykl ${fLbl(_cyc.start)} → ${fLbl(_cyc.end)}`;
     // ── Auto-kalkulator wypłaty (praca zmianowa 2+2+2, 106 EUR/dzień) ────────
     const RATE = 106;
     const [salOpen, setSalOpen] = useState(false);
@@ -4070,10 +4070,7 @@ function Money({ finance, setFinance, events, setTab, setToast, setShopping, dai
         React.createElement("header", { style: { paddingTop: 26, display: "flex", justifyContent: "space-between", alignItems: "flex-start" } },
             React.createElement("div", null,
                 React.createElement("h1", { style: { margin: 0, fontFamily: "var(--display)", fontSize: 27, fontWeight: 800, letterSpacing: "-.03em" } }, "Finanse"),
-                React.createElement("div", { style: { color: "var(--muted)", fontSize: 13, marginTop: 2, textTransform: "capitalize" } },
-                    monthName,
-                    " ",
-                    new Date().getFullYear())),
+                React.createElement("div", { style: { color: "var(--muted)", fontSize: 13, marginTop: 2 } }, monthName)),
             React.createElement("button", { onClick: openEdit, style: { ...iconBtn, width: "auto", padding: "0 14px", fontSize: 13, fontWeight: 700, color: "var(--green2)" } },
                 React.createElement(Pencil, { size: 14, style: { marginRight: 5 } }),
                 "Edytuj")),
