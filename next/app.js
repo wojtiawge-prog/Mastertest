@@ -336,6 +336,24 @@ const merge3 = (b, l, r) => {
   return l; // prawdziwy konflikt na jednej wartości: wygrywa zmiana z tego urządzenia
 };
 const BASE_KEY = (k) => "mp_sync_base:" + k;
+/* 03.12.2026: kilka kart / okien z MasterPlan na jednym urządzeniu dzieli localStorage, ale ma osobny stan w pamięci.
+   Karta, która była w tle, gdy inna zapisała dane, przeładowuje się przy powrocie — zanim cokolwiek wyśle (koniec nadpisywania starym stanem). */
+let MP_REV_SEEN = null;
+const mpRevBump = () => { try { const r = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); localStorage.setItem("mp_rev", r); MP_REV_SEEN = r; } catch (e) { } };
+const mpRevCheck = () => { try { const r = localStorage.getItem("mp_rev"); if (MP_REV_SEEN !== null && r && r !== MP_REV_SEEN) { MP_REV_SEEN = r; location.reload(); return true; } } catch (e) { } return false; };
+try { MP_REV_SEEN = localStorage.getItem("mp_rev") || ""; } catch (e) { MP_REV_SEEN = ""; }
+if (typeof window !== "undefined") {
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") mpRevCheck(); }, true);
+  window.addEventListener("focus", () => mpRevCheck(), true);
+  window.addEventListener("pageshow", () => mpRevCheck(), true);
+}
+/* bez znanej bazy nie wiemy, kto zmienił — wtedy przy sporze wygrywa chmura (tracimy najwyżej ostatnie stuknięcie, nie cały dzień) */
+const mergeNoBase = (l, r) => {
+  if (_eq(l, r)) return r;
+  if (_isObj(l) && _isObj(r)) { const out = { ...l }; Object.keys(r).forEach((k) => { out[k] = k in l ? mergeNoBase(l[k], r[k]) : r[k]; }); return out; }
+  if (_idArr(l) && _idArr(r)) { const ids = new Set(r.map((x) => x.id)); return [...r, ...l.filter((x) => !ids.has(x.id))]; }
+  return r;
+};
 const sync = {
   cloud: null,
   user: null,
@@ -383,6 +401,7 @@ const sync = {
   // przy każdym zapisie
   touch(k, json) {
     if (!SYNC_KEYS.includes(k)) return;
+    mpRevBump();
     (this.lastEdit || (this.lastEdit = {}))[k] = Date.now();
     const h = hashStr(json);
     const m = this.meta[k];
@@ -497,6 +516,7 @@ const sync = {
   },
   // zastosuj wersję z chmury lokalnie (i zapamiętaj ją jako bazę dla kolejnych zmian)
   applyRemote(k, value, ts, localUsed) {
+    mpRevBump();
     const json = JSON.stringify(value);
     lsSet(k, json);
     lsSet(BASE_KEY(k), json);
@@ -535,7 +555,7 @@ const sync = {
         // chmura zmieniła się od naszej bazy
         const local = JSON.parse(raw), bv = this.baseVal(k);
         if (bv !== undefined && _eq(local, bv)) { this.applyRemote(k, r.value, ts, local); continue; }
-        const merged = merge3(bv, local, r.value);
+        const merged = bv === undefined ? mergeNoBase(local, r.value) : merge3(bv, local, r.value);
         this.applyRemote(k, merged, ts, local); // lokalnie połączone, baza = wersja z chmury
         if (!_eq(merged, r.value)) { this.meta[k].h = "x"; this.dirty.add(k); } // do wysłania połączona wersja
       }
@@ -586,7 +606,8 @@ const sync = {
           // łącz z AKTUALNĄ wersją lokalną (mogła się zmienić w trakcie zapytania — np. odhaczone zadanie)
           let curL = val;
           try { const cr = lsGet(k); if (cr != null) curL = JSON.parse(cr); } catch { }
-          const merged = merge3(this.baseVal(k), curL, r.value);
+          const bvP = this.baseVal(k);
+          const merged = bvP === undefined ? mergeNoBase(curL, r.value) : merge3(bvP, curL, r.value);
           this.applyRemote(k, merged, Number(r.ts) || 0, curL);
           if (_eq(merged, r.value)) break;
           this.meta[k].h = "x";

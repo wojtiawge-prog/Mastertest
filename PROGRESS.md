@@ -40,6 +40,8 @@ Decyzje: pasek Dziś · Plan · Treningi · Kasa · Szuflada; Treningi = siłown
 
 - [x] v134 Własny pasek: katalog kategorii (Dziś, Plan, Ciało, Treningi, Kasa, Biznes, Nawyki), wybór i kolejność w Szuflada › Ułóż pasek (pole `nav` w profilu, maks. 5 + Szuflada). Domyślnie wraca Ciało (Jedzenie: ile kcal zostało + szybkie dodanie, Sen, Pomiary, Wygląd, Testosteron, Zasady diety). Żywienie otwiera się na Jedzeniu.
 
+- [x] v135 Ochrona przed nadpisaniem przez uśpione karty: 03.12 o 22:18 karta Safari z danymi sprzed 16:00 po stuknięciu nadpisała dzień (przywrócone ręcznie z kopii w mp_backup.mp_state_20261203c + znanych zapisów). Teraz: znacznik `mp_rev` w localStorage — karta wracająca z tła, gdy inna zapisała dane, przeładowuje się przed zapisem; scalanie bez znanej bazy oddaje spory chmurze. Do zrobienia za zgodą: wyzwalacz historii zmian mp_state (mp_backup.mp_state_history).
+
 ## Następna sesja
 - Wydajność dalej: timer przerwy poza App (rerender 2×/s), zapisy przez debounce zamiast useLayoutEffect, cache lsJSON/sleepPlan/shiftOfDate, synchronizacja co 3–5 min, wspólny zegar minutowy, lazy import rzadkich ekranów.
 - Pola dotyku: Nawyki (cały wiersz), Zadania (44 px, filtr Dziś), Siłownia (timer/serie), Książki (Cofnij przy usuwaniu), Żywienie (pola 44 px), min. font 12 px.
