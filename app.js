@@ -2977,6 +2977,7 @@ function HardSleepCard({ profile, setProfile, events, daily, compact }) {
       React.createElement("div", { style: { fontFamily: "var(--mono)", fontWeight: 800, color: "var(--gold2)", width: 72, textAlign: "right" } }, sp.bed != null ? "↓ " + m2hm(sp.bed) : "↓ nocka")))));
 }
 function Home({ profile, setProfile, habits, supps, day, daily, setDayFor, tasks, setTasks, events, setEvents, finance, setFinance, setToast, diet, toggleHabit, setTab, resetStats, journal, setJournal, setDay, view = "plan" }) {
+  const [planMore, setPlanMore] = useState(false);
     const [wOpen, setWOpen] = useState(false);
     const [wVal, setWVal] = useState(profile.weight);
     const [setOpen, setSetOpen] = useState(false);
@@ -3176,12 +3177,12 @@ function Home({ profile, setProfile, habits, supps, day, daily, setDayFor, tasks
                     React.createElement(Settings, { size: 18 })))),
         view === "today" ? React.createElement(TodayHero, { events: events || [], tasks, setTasks, daily, day, setDayFor, habits, profile, setTab, calT: _calT, kcal: _kcalToday, sleepH: _sleepH }) : React.createElement(React.Fragment, null,
         React.createElement(DayAgendaCard, { events: events || [], setEvents, tasks, setTasks, day, setDay, setTab, daily, setDayFor, setProfile }),
-        React.createElement(WinDayCard, { daily, day, setDay, habits, diet }),
-        React.createElement(GoalMini, { setTab }),
+        React.createElement("button", { onClick: () => setPlanMore((v) => !v), style: { width: "100%", minHeight: 48, marginTop: 14, borderRadius: 14, border: "1px solid var(--line)", background: "var(--surface)", color: "var(--muted)", fontWeight: 700, fontSize: 14, cursor: "pointer" } }, planMore ? "Schowaj szczegóły dnia \u25B4" : "Więcej o dniu: wynik, cel, nawyki, dziennik \u25BE"), planMore && React.createElement(WinDayCard, { daily, day, setDay, habits, diet }),
+        planMore && React.createElement(GoalMini, { setTab }),
         React.createElement(IOSAlarmEvening, { alarmCfg: lsJSON("mp_alarms_v1", null) || HOME_DEF_ALARMS, events: lsJSON("mp_events_v1", []), setTab }),
-        React.createElement(HardSleepCard, { profile, setProfile, events, daily, compact: true }),
-        React.createElement(FreeFundsCard, { finance, setFinance, setToast }),
-        React.createElement(Card, { style: { marginTop: 18, display: "flex", alignItems: "center", gap: 18, position: "relative", overflow: "hidden" } },
+        planMore && React.createElement(HardSleepCard, { profile, setProfile, events, daily, compact: true }),
+        planMore && React.createElement(FreeFundsCard, { finance, setFinance, setToast }),
+        planMore && React.createElement(Card, { style: { marginTop: 18, display: "flex", alignItems: "center", gap: 18, position: "relative", overflow: "hidden" } },
             dayPct === 100 && React.createElement("div", { style: { position: "absolute", inset: 0, background: "radial-gradient(120px 80px at 22% 50%, var(--green-glow), transparent)", animation: "pulse 2s ease-in-out infinite" } }),
             React.createElement(Ring, { pct: dayPct, glow: dayPct === 100, color: dayPct === 100 ? "var(--gold)" : "var(--green)" },
                 React.createElement("div", null,
@@ -3197,7 +3198,7 @@ function Home({ profile, setProfile, habits, supps, day, daily, setDayFor, tasks
                     habits.length,
                     " nawyk\u00F3w dnia odhaczonych"),
                 React.createElement(Bar, { pct: dayPct, color: dayPct === 100 ? "var(--gold)" : "var(--green)" }))),
-        React.createElement(Card, { style: { marginTop: 12 } },
+        planMore && React.createElement(Card, { style: { marginTop: 12 } },
             React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 14 } },
                 React.createElement("div", { style: { textAlign: "center", minWidth: 60 } },
                     React.createElement("div", { style: { fontFamily: "var(--display)", fontWeight: 800, fontSize: 34, lineHeight: 1, color: formColor } }, formScore),
@@ -3212,12 +3213,12 @@ function Home({ profile, setProfile, habits, supps, day, daily, setDayFor, tasks
                         React.createElement("div", { style: { fontSize: 9.5, color: "var(--faint)", marginTop: 4, textAlign: "center" } },
                             lbl,
                             v == null ? " —" : "")))))))),
-        React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 12 } },
+        planMore && React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 12 } },
             React.createElement(Stat, { onClick: () => setTab("habits"), icon: Check, tint: "var(--green)", big: `${habitsDone}/${habits.length}`, label: "Nawyki", sub: `${suppsDone}/${supps.length} suplementów` }),
             React.createElement(Stat, { onClick: () => setTab("train"), icon: Dumbbell, tint: "var(--gold)", big: day.workoutDone ? "✓" : "—", label: "Trening", sub: day.workoutDone ? "Zrobiony" : "Niezrobiony" }),
             React.createElement(Stat, { onClick: () => setTab("tasks"), icon: ListTodo, tint: "var(--blue)", big: `${tasksOpen}`, label: "Zadania", sub: "do zrobienia" }),
             React.createElement(Stat, { onClick: () => setTab("money"), icon: Wallet, tint: budgetPct > 100 ? "var(--red)" : "var(--green)", big: `${budgetPct}%`, label: "Bud\u017Cet", sub: `${eur(spent)} / ${eur(totalLimit)}`, barPct: budgetPct })),
-        React.createElement(Card, { style: { marginTop: 12 }, onClick: () => { setWVal(profile.weight); setWOpen(true); } },
+        planMore && React.createElement(Card, { style: { marginTop: 12 }, onClick: () => { setWVal(profile.weight); setWOpen(true); } },
             React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 } },
                 React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 9 } },
                     React.createElement("div", { style: { width: 34, height: 34, borderRadius: 10, background: "rgba(245,181,61,.12)", display: "grid", placeItems: "center" } },
@@ -3241,7 +3242,7 @@ function Home({ profile, setProfile, habits, supps, day, daily, setDayFor, tasks
                         " kg do celu"))),
             React.createElement(Bar, { pct: wp, color: "linear-gradient(90deg, var(--gold), var(--gold2))" }),
             React.createElement("div", { style: { fontSize: 11, color: "var(--faint)", marginTop: 7, textAlign: "right" } }, "Dotknij, aby zaktualizowa\u0107 wag\u0119")),
-        React.createElement(Card, { style: { marginTop: 12, background: "linear-gradient(135deg, rgba(34,197,94,.10), rgba(245,181,61,.06))", border: "1px solid rgba(34,197,94,.18)" } },
+        planMore && React.createElement(Card, { style: { marginTop: 12, background: "linear-gradient(135deg, rgba(34,197,94,.10), rgba(245,181,61,.06))", border: "1px solid rgba(34,197,94,.18)" } },
             React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 } },
                 React.createElement("div", { style: { fontSize: 11.5, color: "var(--green2)", fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase" } }, "Afirmacja dnia"),
                 React.createElement("button", { onClick: () => setSetOpen(true), style: { background: "none", border: "none", cursor: "pointer", color: rem.affirm.on ? "var(--green2)" : "var(--faint)", display: "flex", alignItems: "center", gap: 4, fontSize: 11.5, fontWeight: 600, padding: 0 } },
@@ -3251,7 +3252,7 @@ function Home({ profile, setProfile, habits, supps, day, daily, setDayFor, tasks
                 "\u201E",
                 affirmation,
                 "\"")),
-        React.createElement(Card, { style: { marginTop: 12, position: "relative", overflow: "hidden" } },
+        planMore && React.createElement(Card, { style: { marginTop: 12, position: "relative", overflow: "hidden" } },
             React.createElement(Quote, { size: 56, style: { position: "absolute", right: -6, top: -10, opacity: .06, color: "var(--gold2)" } }),
             React.createElement("div", { style: { fontSize: 11.5, color: "var(--gold2)", fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", marginBottom: 8, display: "flex", alignItems: "center", gap: 6 } },
                 React.createElement(Sparkles, { size: 13 }),
@@ -3263,8 +3264,8 @@ function Home({ profile, setProfile, habits, supps, day, daily, setDayFor, tasks
             React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", marginTop: 8, fontWeight: 600 } },
                 "\u2014 ",
                 quote.a)),
-        React.createElement("div", { style: sectionTitle }, "Nawyki nieznegocjowalne"),
-        React.createElement(Card, { pad: 6 }, coreHabits.map((h, i) => {
+        planMore && React.createElement("div", { style: sectionTitle }, "Nawyki nieznegocjowalne"),
+        planMore && React.createElement(Card, { pad: 6 }, coreHabits.map((h, i) => {
             const on = !!day.habits[h.id];
             const Ic = ICONS[h.icon] || Check;
             return (React.createElement("div", { key: h.id, onClick: () => toggleHabit(h.id), style: {
@@ -3277,14 +3278,14 @@ function Home({ profile, setProfile, habits, supps, day, daily, setDayFor, tasks
                     React.createElement("div", { style: { fontSize: 14.5, fontWeight: 600, color: on ? "var(--muted)" : "var(--text)", textDecoration: on ? "line-through" : "none" } }, h.name),
                     React.createElement("div", { style: { fontSize: 12, color: "var(--faint)" } }, h.hint))));
         })),
-        React.createElement("div", { style: { height: 8 } }),
+        planMore && React.createElement("div", { style: { height: 8 } }),
         ),
         React.createElement(Sheet, { open: wOpen, onClose: () => setWOpen(false), title: "Zaktualizuj wag\u0119" },
             React.createElement("label", { style: label }, "Aktualna waga (kg)"),
             React.createElement("input", { style: inputStyle, type: "number", inputMode: "decimal", value: wVal, onChange: (e) => setWVal(e.target.value), autoFocus: true }),
             React.createElement("button", { style: btnPrimary, onClick: () => { const v = parseFloat(wVal); if (!isNaN(v))
                     setProfile({ ...profile, weight: v }); setWOpen(false); } }, "Zapisz")),
-        view !== "today" && React.createElement(DailyJournal, { journal: journal, setJournal: setJournal }),
+        view !== "today" && planMore && React.createElement(DailyJournal, { journal: journal, setJournal: setJournal }),
         React.createElement(Sheet, { open: setOpen, onClose: () => setSetOpen(false), title: "Ustawienia" },
             React.createElement(SyncPanel, null),
             React.createElement("label", { style: label }, "Twoje imi\u0119"),
@@ -9029,8 +9030,8 @@ const CSS = `
 .mp-fab{border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;color:var(--muted);padding:0 0 5px;}
 .mp-fab svg{width:52px;height:52px;padding:13px;border-radius:18px;background:var(--green);color:#04120B;box-shadow:0 10px 26px -10px rgba(16,185,129,.7);margin-top:-22px;}
 .mp-fab span{font-size:10.5px;font-weight:500;}
-.mp-subtabs{display:flex;gap:6px;overflow-x:auto;padding:16px 0 2px;margin:0 -2px;}
-.mp-subtabs button{flex:none;height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line2);background:transparent;color:var(--muted);font-size:13.5px;font-weight:600;cursor:pointer;}
+.mp-subtabs{display:flex;gap:6px;overflow-x:auto;padding:16px 0 2px;margin:0 -2px;-webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);mask-image:linear-gradient(90deg,#000 86%,transparent);padding-right:28px;}
+.mp-subtabs button{flex:none;height:44px;padding:0 14px;border-radius:99px;border:1px solid var(--line2);background:transparent;color:var(--muted);font-size:13.5px;font-weight:600;cursor:pointer;}
 .mp-subtabs2{padding-top:8px;}.mp-subtabs2 button{height:32px;font-size:12.5px;padding:0 12px;}
 .mp-subtabs button.on{background:var(--surface2);color:var(--text);border-color:rgba(16,185,129,.45);}
 .mp-today{padding-top:6px;}

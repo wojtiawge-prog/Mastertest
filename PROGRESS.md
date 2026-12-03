@@ -28,4 +28,10 @@ Decyzje: pasek Dziś · Plan · Treningi · Kasa · Szuflada; Treningi = siłown
 - [x] v127 Krok 1: karta TERAZ (stuknięcie wiersza), kwadrat 44 px odhacza bez otwierania, linia „teraz”, bieżący blok podświetlony, zrobione zwinięte, posiłek = 3 wyraźne przyciski, notatki w nowym polu `tn` dnia, naprawa przycisku „Wstałem” (pora snu po północy zapisana jako >1440).
 - [x] v128 Krok 2: ekran Dziś (start): karta TERAZ/Następne/Zaległe, Otwórz + Zrobione, 3 KPI (bloki do wygranej, kcal, na dziś do wydania), chipy rytmu tygodnia, przycisk + (wydatek i posiłek otwierają formularz od razu, zadanie, zakup, Wstałem, trening).
 - [x] v128 Krok 3: pasek Dziś · Plan · Treningi · Kasa · Szuflada; Treningi z licznikami i edycją „ile w tygodniu” (pole `rytm` w profilu); Szuflada z wyszukiwarką; rytm tygodnia wstawiany do planu jako bloki `ry_*` (rt.b, edycja godzin jak inne bloki); stary FAB „Dodaj” usunięty.
-- [ ] Krok 4: spójny wygląd szuflad, testy GOTOWE
+- [x] v129 Krok 4: Plan dnia = sama oś (3821 → 1725 px), karty wynik/cel/forma/nawyki/dziennik pod „Więcej o dniu” (logika bez zmian); podzakładki 44 px + podpowiedź przewijania; przycisk powrotu → Szuflada. Testy: 77 ekranów (390 i 1440 px), 0 błędów JS, brak poziomego przewijania; edycja godzin z karty TERAZ działa.
+
+## Następna sesja
+- Spójny wygląd wnętrz szuflad (Finanse, Żywienie, Zadania, Książki: ściany tekstu i małe pola dotyku).
+- Treść posiłku na karcie TERAZ (produkty i makro z planu posiłków).
+- Nadrabianie rytmu: zaległa sesja przesuwa się na kolejny wolny slot w tygodniu.
+- Nawyki: większe pola dotyku i odhaczanie całej karty.
