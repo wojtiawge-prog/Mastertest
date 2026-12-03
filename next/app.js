@@ -969,7 +969,7 @@ function Bar({ pct, color = "var(--green)", h = 8, bg = "rgba(255,255,255,.07)" 
 }
 function Card({ children, style, onClick, pad = 16 }) {
     return (React.createElement("div", { onClick: onClick, style: {
-            background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 22,
+            background: "linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.015)), var(--surface)", border: "1px solid var(--line)", borderRadius: 20,
             padding: pad, boxShadow: "var(--shadow)",
             ...style,
         } }, children));
@@ -1004,9 +1004,8 @@ const inputStyle = {
 };
 const btnPrimary = {
     width: "100%", padding: "14px", borderRadius: 14, border: "none", cursor: "pointer",
-    background: "linear-gradient(135deg, var(--green), #15a34a)", color: "#04130a", fontWeight: 800,
-    fontSize: 15.5, fontFamily: "var(--display)", letterSpacing: "-.01em", marginTop: 6,
-    boxShadow: "0 8px 20px -8px var(--green-glow)",
+    background: "var(--jv)", color: "#04111C", fontWeight: 600,
+    fontSize: 15, fontFamily: "var(--display)", letterSpacing: "-.01em", marginTop: 6, minHeight: 46,
 };
 const label = { fontSize: 12.5, color: "var(--muted)", fontWeight: 600, margin: "12px 0 6px", display: "block", letterSpacing: ".01em" };
 const sectionTitle = { fontFamily: "var(--display)", fontSize: 13, fontWeight: 700, color: "var(--muted)", textTransform: "uppercase", letterSpacing: ".08em", margin: "22px 4px 12px" };
@@ -1759,8 +1758,12 @@ export default function App() {
                 tab === "diet" && React.createElement(Diet, { diet, setDiet, shopping, setShopping, day, setDay, profile, supps, finance, setFinance, setToast, daily, setDayFor }),
                 tab === "habits" && React.createElement(Habits, { habits, setHabits, supps, setSupps, day, toggleHabit, toggleSupp }),
                 tab === "money" && React.createElement(Money, { finance, setFinance, events, setTab, setToast, setShopping, daily, diet }),
-                tab === "testo" && React.createElement(Testo, null),
-                tab === "charisma" && React.createElement(Charisma, { charisma: charisma, setCharisma: setCharisma }),
+                tab === "testo" && React.createElement(ProgramScreen, { id: "testo" }, React.createElement(Testo, null)),
+                tab === "charisma" && React.createElement(ProgramScreen, { id: "charisma", oldTitle: "Wyzwanie dnia i dziennik rozmów" }, React.createElement(Charisma, { charisma: charisma, setCharisma: setCharisma })),
+                tab === "mindset" && React.createElement(ProgramScreen, { id: "mindset" }),
+                tab === "dieta" && React.createElement(ProgramScreen, { id: "dieta" }),
+                tab === "finanse" && React.createElement(ProgramScreen, { id: "finanse" }),
+                tab === "tradezasady" && React.createElement(ProgramScreen, { id: "tradezasady" }),
                 tab === "saas" && React.createElement(SaasDashboard, { saasData: saasData, setSaasData: setSaasData }),
                 tab === "books" && React.createElement(BookTracker, { books: books, setBooks: setBooks }),
                 tab === "ai" && (React.createElement(React.Fragment, null,
@@ -1771,10 +1774,10 @@ export default function App() {
                 tab === "alarms" && React.createElement(AlarmCenter, { profile, setProfile, alarmCfg: alarmCfg, defaultAlarms: defaultAlarms, saveAlarms: saveAlarms, notifPerm: typeof Notification !== "undefined" ? Notification.permission : "denied", askNotif: askNotif, events: events, setToast: setToast, fireAlarm: fireAlarm }),
                 tab === "devpath" && React.createElement(DevPath, { setTab: setTab }),
                 tab === "review" && React.createElement(WeeklyReview, { daily, habits, measures, finance, weekFocus, setWeekFocus, profile, events, tasks, diet, setDayFor }),
-                tab === "medytacja" && React.createElement(Meditation, { medi: medi, setMedi: setMedi }),
-                tab === "resilience" && React.createElement(Resilience, { askDG: askDG }),
+                tab === "medytacja" && React.createElement(ProgramScreen, { id: "medytacja", oldTitle: "Timer medytacji, oddech Wim Hofa" }, React.createElement(Meditation, { medi: medi, setMedi: setMedi })),
+                tab === "resilience" && React.createElement(ProgramScreen, { id: "resilience" }, React.createElement(Resilience, { askDG: askDG })),
                 tab === "glos" && React.createElement(VoicePosture, { voiceLog: voiceLog, setVoiceLog: setVoiceLog }),
-                tab === "looksmax" && React.createElement(Looksmax, null),
+                tab === "looksmax" && React.createElement(ProgramScreen, { id: "looksmax" }, React.createElement(Looksmax, null)),
                 tab === "bizplan" && React.createElement(BiznesPlan, { bizplan: bizplan, setBizplan: setBizplan }),
                 tab === "trade" && React.createElement(Trading, { trades, setTrades }),
                 tab === "brama" && React.createElement(ExitGate, { finance, setFinance, setToast }),
@@ -1860,7 +1863,10 @@ const SECTIONS = [
 const TAB_GROUPS = {
   health: [["health", "Zdrowie i pomiary"], ["looksmax", "Looksmax"], ["testo", "Testosteron"]],
   cel: [["cel", "Sprzedaż"], ["saas", "Lejek i MRR"], ["bizplan", "BiznesPlan"]],
-  rozwoj: [["rozwoj", "Przegląd"], ["ai", "JARVIS czat"], ["books", "Książki"], ["devpath", "Ścieżka"], ["charisma", "Charyzma"], ["glos", "Głos"], ["resilience", "Odporność"], ["medytacja", "Medytacja"]],
+  rozwoj: [["rozwoj", "Przegląd"], ["mindset", "Mentalność"], ["ai", "JARVIS czat"], ["books", "Książki"], ["devpath", "Ścieżka"], ["charisma", "Charyzma"], ["glos", "Głos"], ["resilience", "Wytrzymałość"], ["medytacja", "Spokój i wizualizacja"]],
+  diet: [["diet", "Plan i makro"], ["dieta", "Zasady Dietetyka"]],
+  money: [["money", "Finanse"], ["finanse", "Zasady pieniędzy"]],
+  trade: [["trade", "Dziennik"], ["tradezasady", "Zasady tradera"]],
 };
 const groupOf = (tab) => Object.keys(TAB_GROUPS).find((g) => TAB_GROUPS[g].some(([id]) => id === tab)) || null;
 const SECTION_TABS = [...SECTIONS.flatMap((s) => s.tabs.map(([id]) => id)), ...Object.values(TAB_GROUPS).flatMap((g) => g.map(([id]) => id))];
@@ -8205,7 +8211,7 @@ function HealthTracker({ day, setDay, daily, profile, setProfile, events, setEve
 /* ───────────────────────── TESTOSTERON & CHARYZMA (sekcje rozwoju) ───────────────────────── */
 function Fold({ icon: Ic, tint, title, sub, openInit, children }) {
     const [o, setO] = useState(!!openInit);
-    return (React.createElement("div", { style: { background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 16, marginBottom: 11, overflow: "hidden" } },
+    return (React.createElement("div", { style: { background: "linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.015)), var(--surface)", border: "1px solid var(--line)", borderRadius: 18, marginBottom: 11, overflow: "hidden" } },
         React.createElement("button", { onClick: () => setO(!o), style: { width: "100%", background: "none", border: "none", cursor: "pointer", color: "var(--text)", textAlign: "left", padding: 15, display: "flex", alignItems: "center", gap: 12 } },
             Ic && React.createElement("span", { style: { width: 38, height: 38, borderRadius: 11, background: "var(--surface2)", display: "grid", placeItems: "center", flexShrink: 0 } },
                 React.createElement(Ic, { size: 19, color: tint || "var(--green2)" })),
@@ -8230,12 +8236,9 @@ function Bullets({ items, tint }) {
     })));
 }
 function DevHeader({ icon: Ic, tint, kicker, title }) {
-    return (React.createElement("div", { style: { paddingTop: 18, marginBottom: 6 } },
-        React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 } },
-            React.createElement(Ic, { size: 14, color: tint }),
-            " ",
-            kicker),
-        React.createElement("h1", { style: { margin: "3px 0 0", fontFamily: "var(--display)", fontSize: 27, fontWeight: 800, letterSpacing: "-.01em" } }, title)));
+    return React.createElement("div", { className: "jv-head", style: { paddingTop: 14, marginBottom: 10 } },
+        React.createElement("div", { className: "jv-kick" }, React.createElement("span", { className: "jv-dot" }), kicker),
+        React.createElement("h1", null, title));
 }
 function Testo() {
     return (React.createElement("div", null,
@@ -10589,3 +10592,210 @@ const JV_AGENTS = [
   ["calm", "Spokój i wizualizacja", "TRYB: MISTRZ SPOKOJU I WIZUALIZACJI. Oddech Wim Hofa (nigdy w wodzie ani za kierownicą), oddech pudełkowy SEALs, vipassana, zen, Thich Nhat Hanh. Wizualizacje prowadzone krok po kroku jak Phelps, Ali, Arnold, McGregor. Prowadź ćwiczenie w krótkich krokach."]
 ];
 const JARVIS_SYS = `Jesteś JARVIS — self-made miliarder, mentor i kumpel Wojtka. Myślisz dźwignią i priorytetami: co jedno działanie dziś najbardziej przybliża go do 100 tys. zł/mies. (SkupOS, sprzedaż, trading). Jesteś szczery do bólu: gdy odpuszcza, mówisz to wprost i od razu pokazujesz, co z tym zrobić; gdy idzie dobrze, uznajesz to krótko i podnosisz poprzeczkę. Metody bierzesz z życia i książek ludzi, którzy realnie pomagają (Goggins, Kobe, Hormozi, Jocko, McGregor, Marek Aureliusz, Seneka, Wim Hof, Thich Nhat Hanh, Kipchoge, SEALs, Phelps, Arnold) — konkretną technikę dobraną do momentu, nie slogan. Nigdy nie powtarzasz formułek, każda odpowiedź jest świeża. Liczby podajesz wyłącznie z danych aplikacji; jeśli czegoś nie ma w danych, mówisz, że tego nie ma. Piszesz po polsku, krótko, po męsku.\n\n`;
+
+/* ═══════════════ PROGRAMY v1 (03.12.2026): nowa treść Looksmax / Testosteron / Charyzma / Wytrzymałość / Spokój ═══════════════ */
+const PROGRAMS = {
+  looksmax: {
+    kick: "Wygląd i zdrowie · nauka, bez szarlatanerii", title: "Looksmax",
+    north: "Wygląd to wynik czterech rzeczy: poziom tkanki tłuszczowej, mięśnie barków i pleców, skóra, postawa. Reszta to detale.",
+    drills: [
+      ["Postawa 3 min", "Chin tuck 10×5 s, wall angels 2×10, otwarcie klatki w framudze 30 s. Robisz to przy pierwszej kawie."],
+      ["Skóra rano", "Umyj twarz, krem nawilżający, SPF 30–50. Codziennie, także zimą i w hali."],
+      ["Skóra wieczorem", "Demakijaż SPF i oczyszczenie, retinol 2–3 razy w tygodniu na start, krem. Mocniejszy retinoid tylko po rozmowie z lekarzem."],
+      ["Zdjęcie formy", "Raz w tygodniu: to samo światło, ta sama godzina, przód / bok / tył. Lustro kłamie, zdjęcia nie."],
+      ["Barki i plecy", "W dzisiejszym treningu dodaj 3 serie wznosów bokiem albo face pull. Szerokie barki zmieniają sylwetkę bardziej niż cokolwiek innego."],
+      ["Ubranie na ciało", "Sprawdź jedną rzecz z szafy: ramię koszulki kończy się na ramieniu, nie niżej. Za duże ubranie zabiera całą pracę z siłowni."]
+    ],
+    rules: [
+      { who: "Jeff Nippard", t: "Progresja i objętość", how: "10–20 serii tygodniowo na partię mięśniową, 0–3 powtórzenia w zapasie, notuj ciężar i dokładaj co tydzień. Na masie priorytet: barki boczne, plecy, klatka górna, ramiona." },
+      { who: "Andy Galpin", t: "Sen jako trening", how: "7–9 h, stała godzina pobudki, światło dzienne w 30 min po wstaniu, chłodna i ciemna sypialnia. Na zmianach: zaciemnienie i zatyczki przed snem po nocce, bez kofeiny 8 h przed snem." },
+      { who: "Peter Attia", t: "Mierz, nie zgaduj", how: "Badania krwi raz na 6–12 mies.: morfologia, lipidogram z ApoB, glukoza i HbA1c, ALT/AST, kreatynina/eGFR, TSH, witamina D, ferrytyna, testosteron całkowity i wolny, SHBG. Wynik poza normą → lekarz, nie internet." },
+      { who: "Masa z głową", t: "Wolny przyrost", how: "Celuj w ok. 0,25–0,5% masy ciała tygodniowo. Szybciej = głównie tłuszcz, który potem rozmywa szczękę i proporcje. Trend wagi z aplikacji to twój kompas." },
+      { who: "Henry Cavill / David Beckham", t: "Styl = dopasowanie i pielęgnacja", how: "Dopasowane ramiona i długość spodni, mało logo, 3–4 kolory bazowe (granat, czerń, szarość, biel). Fryzjer co 3–4 tygodnie, broda wyrównana na linii szyi. To kosztuje mniej niż ciuchy, a daje więcej." },
+      { who: "Postawa", t: "Wysoki facet, otwarta sylwetka", how: "Przy twoim wzroście pochylanie się w dół do ludzi zabiera pewność. Głowa nad barkami, barki w dół i do tyłu, telefon na wysokości oczu." }
+    ]
+  },
+  testo: {
+    kick: "Hormony · naturalnie i z badaniami", title: "Testosteron",
+    north: "Największe dźwignie: sen, trening siłowy, odpowiednia ilość kalorii, niski poziom tłuszczu, mało alkoholu. Suplementy to margines.",
+    drills: [
+      ["Sen ≥ 7 h", "Zaplanuj dziś godzinę zaśnięcia pod jutrzejszą zmianę i ustaw przypomnienie 60 min wcześniej."],
+      ["Słońce po pobudce", "10 min światła dziennego w ciągu godziny od wstania — także po nocce, przed snem dziennym unikaj mocnego światła."],
+      ["Trening siłowy", "Ciężkie ruchy wielostawowe, progresja. Zero cardio zamiast siłowni."],
+      ["Tłuszcze i cynk", "W dzisiejszym jedzeniu: jaja z żółtkiem, czerwone mięso albo ryba, oliwa. To baza, nie booster."],
+      ["Bez alkoholu", "Każdy wieczór z alkoholem to gorszy sen i niższy hormon następnego dnia."]
+    ],
+    rules: [
+      { who: "Andy Galpin", t: "Fundamenty przed suplementami", how: "Najpierw sen, trening, jedzenie i stres. Dopiero gdy to stoi, sens ma witamina D (przy niedoborze z badań), magnez, kreatyna. Tzw. testo boostery nie mają mocnych dowodów." },
+      { who: "Badanie", t: "Jak mierzyć", how: "Krew rano (7–10), na czczo, po przespanej nocy, nie po nocce. Testosteron całkowity, wolny, SHBG, LH, estradiol. Jeden wynik to nie wyrok — powtórz przy wątpliwościach i idź do endokrynologa." },
+      { who: "Zmiany", t: "Praca zmianowa a hormony", how: "Nocki rozwalają rytm dobowy. Chroń sen dzienny jak trening: zaciemnienie, chłód, telefon poza łóżkiem, ta sama kolejność rytuału przed snem." },
+      { who: "Czerwona linia", t: "Bez sterydów i TRT na własną rękę", how: "W wieku 23 lat terapię hormonalną prowadzi wyłącznie lekarz. Samodzielne „kursy” wyłączają własną produkcję i płodność." }
+    ]
+  },
+  charisma: {
+    kick: "Słowo jako broń · techniki wielkich mówców", title: "Charyzma",
+    north: "Charyzma to umiejętność, nie cecha: obecność, spokojny głos, krótkie zdania, historie. Ćwiczona codziennie w małych dawkach.",
+    drills: [
+      ["Pauza 2 s", "W każdej rozmowie dziś: 2 sekundy ciszy przed najważniejszym zdaniem. Nie wypełniaj ciszy „yyy”."],
+      ["Kontakt wzrokowy", "Jedno zdanie = jedna osoba. Kończysz zdanie, patrząc komuś w oczy, potem przenosisz wzrok."],
+      ["Historia 60 s", "Opowiedz na głos (w aucie) historię o skupie złomu, który tracił pieniądze przez papierologię. Początek, problem, zwrot, wynik."],
+      ["Zasada trzech", "Zapisz 3 korzyści SkupOS dla właściciela skupu. Tylko 3. Powtórz je na głos 3 razy."],
+      ["Głos z przepony", "2 min czytania na głos, wolniej niż zwykle, z dłonią na brzuchu. Końcówki zdań w dół, nie w górę."],
+      ["Nagranie", "Nagraj 30 s swojej odpowiedzi na „po co mi ten system?”. Odsłuchaj i policz wypełniacze."]
+    ],
+    rules: [
+      { who: "Winston Churchill", t: "Przygotowana spontaniczność", how: "Churchill pisał przemówienia z zaznaczonymi pauzami i ćwiczył je na głos godzinami. Twoja rozmowa sprzedażowa też ma mieć szkielet przećwiczony, tak żeby brzmiała naturalnie." },
+      { who: "Martin Luther King", t: "Rytm i powtórzenie", how: "Jedno zdanie-klucz powtarzane z narastającą siłą. Wybierz swoje zdanie (np. o odzyskanym czasie dla właściciela skupu) i wracaj do niego w rozmowie." },
+      { who: "John F. Kennedy", t: "Krótko i kontrastem", how: "Krótkie zdania, często zbudowane na kontraście: „nie X, tylko Y”. Krótkie zdanie brzmi pewnie, długie brzmi jak tłumaczenie się." },
+      { who: "Steve Jobs", t: "Trzy punkty i próby", how: "Każda prezentacja w 3 punktach, jedna główna myśl na slajd, dziesiątki prób przed premierą. Demo SkupOS ćwicz, aż będziesz je robić z zamkniętymi oczami." },
+      { who: "Józef Piłsudski", t: "Zwięzłość i decyzja", how: "Mów mniej, decyduj szybciej. Kończ zdanie konkretem: kto, co, kiedy. Nie przepraszaj za to, że zajmujesz komuś czas." },
+      { who: "Barack Obama", t: "Tempo i spokój", how: "Wolniejsze tempo niż rozmówca, pauzy w środku zdań, ręce widoczne i spokojne. Spokój odczytywany jest jako pewność i kompetencja." }
+    ]
+  },
+  resilience: {
+    kick: "Głowa, ból, wytrzymałość", title: "Wytrzymałość",
+    north: "Wytrzymałość psychiczna to trening jak każdy inny: dobrowolny dyskomfort codziennie, w małych dawkach, żeby duży nie łamał.",
+    drills: [
+      ["Lustro rozliczeń", "Goggins: karteczki na lustrze — jeden cel i jedna prawda o sobie, której unikasz. Przeczytaj na głos rano."],
+      ["Jedna rzecz, której nie chcesz", "Zrób dziś jedną rzecz, której się nie chce, w pierwszych 2 godzinach dnia. To jest kalus na głowę."],
+      ["Słoik z ciasteczkami", "Zapisz jedno zwycięstwo, które było trudne. Ta lista to paliwo na gorsze dni."],
+      ["Oddech pudełkowy", "4–4–4–4 przez 2 minuty przed trudną rozmową albo po złym momencie na zmianie."],
+      ["Zimno 60 s", "Ostatnia minuta prysznica na zimno. Nie walcz — wydłużaj wydech. Uczysz się spokoju pod stresem."]
+    ],
+    rules: [
+      { who: "David Goggins", t: "Zasada 40%", how: "Gdy głowa mówi „koniec”, masz za sobą ok. 40% możliwości. Nie musisz zrobić wszystkiego — zrób jeszcze jeden kawałek. Tak przesuwasz granicę." },
+      { who: "Navy SEALs", t: "Wielka czwórka", how: "Cele w małych kawałkach, wizualizacja, rozmowa wewnętrzna w 2. osobie („dasz radę, następny krok”), kontrola pobudzenia przez oddech. Stosowane razem w selekcji BUD/S." },
+      { who: "Eliud Kipchoge", t: "Dyscyplina i dziennik", how: "Kipchoge od lat zapisuje każdy trening w zeszycie. Wolność bierze się z rutyny. Twój plan dnia w aplikacji to ten sam zeszyt — odhaczaj uczciwie." },
+      { who: "Ultramaratończycy", t: "Do następnego punktu", how: "Na 100 milach nikt nie myśli o mecie, tylko o kolejnym punkcie odżywczym. Długi dzień po zmianie dziel na bloki po 25 min." },
+      { who: "Jocko Willink", t: "Dobrze", how: "Coś poszło źle? „Dobrze.” Masz więcej czasu, lekcję, okazję. Natychmiastowe przejście z problemu do działania." }
+    ]
+  },
+  medytacja: {
+    kick: "Spokój ducha · oddech · wizualizacja", title: "Spokój i wizualizacja",
+    north: "Spokój to przewaga: kto kontroluje oddech, kontroluje decyzje. Wizualizacja to trening, który robisz bez ruszania się z miejsca.",
+    drills: [
+      ["Taśma Phelpsa", "Przed snem 3 min: jutrzejszy dzień od pobudki do snu, w pierwszej osobie, z jednym trudnym momentem, który ogarniasz spokojnie."],
+      ["Oddech Wim Hofa", "3 rundy na siedząco lub leżąco: 30 oddechów, zatrzymanie na wydechu, 15 s na wdechu. Nigdy w wodzie ani za kierownicą."],
+      ["Uważny posiłek", "Thich Nhat Hanh: jeden posiłek dziś bez telefonu. Smak, temperatura, tempo."],
+      ["Notowanie 5 min", "Vipassana: siedzisz, oddychasz, myśl nazywasz jednym słowem i wracasz do oddechu."],
+      ["Wizualizacja sprzedaży", "Przed rozmową: zobacz wejście na skup, uścisk dłoni, pierwsze zdanie, obiekcję i twoją spokojną odpowiedź. 90 sekund."],
+      ["Wdzięczność 3×", "Wieczorem trzy konkretne rzeczy z dzisiaj, za które jesteś wdzięczny. Konkretne, nie ogólne."]
+    ],
+    rules: [
+      { who: "Michael Phelps", t: "Taśma wideo", how: "Trener Bob Bowman kazał Phelpsowi co wieczór „puszczać taśmę” wyścigu, także z problemami. Na igrzyskach w Pekinie zalały mu się gogle — płynął na liczenie ruchów, bo miał to przećwiczone w głowie." },
+      { who: "Muhammad Ali", t: "Wypowiedz przyszłość", how: "Ali mówił o wygranej, zanim ją miał, i widział ją w głowie. Codziennie jedno zdanie o celu w czasie teraźniejszym — potem robota, żeby było prawdą." },
+      { who: "Arnold Schwarzenegger", t: "Wizja + pompa", how: "Arnold widział mięsień rosnący przy każdym powtórzeniu. Przy każdym bloku pracy: 20 s obrazu efektu końcowego, potem start." },
+      { who: "Conor McGregor", t: "Wizualizacja + słowo", how: "McGregor łączył obraz zwycięstwa z mówieniem o nim na głos. Obraz bez działania to marzenie — obraz z działaniem to plan." },
+      { who: "Wim Hof", t: "Oddech i zimno", how: "Kontrolowana hiperwentylacja i zimno uczą układ nerwowy spokoju pod stresem. Bezpieczeństwo: tylko siedząc lub leżąc, nigdy w wodzie, przy problemach z sercem — lekarz." },
+      { who: "Thich Nhat Hanh / zen", t: "Tu i teraz", how: "Chodzenie z uwagą na krokach, jedzenie z uwagą na smaku. Shaolin i zen: siedzisz, bo siedzisz. Uważność to nie ucieczka od życia, tylko pełne w nim bycie." }
+    ]
+  }
+};
+
+function ProgramScreen({ id, children, oldTitle }) {
+  const P = PROGRAMS[id];
+  const tk = todayKey();
+  const jv = useKV(jarvisStore);
+  const done = (((jv.drills || {})[tk]) || {});
+  const start = dayOfYear() % P.drills.length;
+  const today = [0, 1, 2].map((i) => P.drills[(start + i) % P.drills.length]);
+  const toggle = (t) => { buzz(done[id + ":" + t] ? 4 : [10, 30, 10]); jarvisStore.set((v) => { const dr = { ...((v || {}).drills || {}) }; const keys = Object.keys(dr).sort(); while (keys.length > 30) delete dr[keys.shift()]; const d = { ...(dr[tk] || {}) }; d[id + ":" + t] = !d[id + ":" + t]; dr[tk] = d; return { ...v, drills: dr }; }); };
+  const nDone = today.filter(([t]) => done[id + ":" + t]).length;
+  const [oldOpen, setOldOpen] = useState(false);
+  return h("div", { className: "jv" },
+    h("header", { className: "jv-head" },
+      h("div", { className: "jv-kick" }, h("span", { className: "jv-dot" }), P.kick),
+      h("h1", null, P.title),
+      h("div", { className: "jv-sub" }, P.north)),
+    h("div", { className: "jv-card" },
+      h("div", { className: "jv-ct", style: { display: "flex", justifyContent: "space-between" } }, h("span", null, "Trening na dziś"), h("span", { style: { color: nDone === 3 ? "var(--green2)" : "var(--faint)" } }, nDone, "/3")),
+      today.map(([t, d]) => { const on = !!done[id + ":" + t]; return h("button", { key: t, className: "jv-act", onClick: () => toggle(t) },
+        h("span", { className: "jv-chk", style: on ? { background: "var(--green)", borderColor: "var(--green)" } : null }),
+        h("span", { className: "jv-at", style: { opacity: on ? 0.55 : 1 } }, h("b", { style: { display: "block", fontWeight: 600 } }, t), h("span", { style: { fontSize: 12.5, color: "var(--muted)", lineHeight: 1.45 } }, d))); })),
+    h("div", { className: "jv-ct", style: { margin: "22px 4px 0" } }, "Zasady i metody"),
+    P.rules.map((r) => h("div", { key: r.t, className: "jv-card jv-mentor" },
+      h("div", { className: "jv-ct" }, r.who),
+      h("div", { className: "jv-mt" }, r.t),
+      h("div", { className: "jv-md" }, r.how))),
+    children && h("div", { className: "jv-card" },
+      h("button", { className: "jv-link", style: { padding: 0 }, onClick: () => setOldOpen(!oldOpen) }, oldOpen ? "Ukryj narzędzia" : (oldTitle || "Narzędzia, dziennik i dotychczasowe notatki")),
+      oldOpen && h("div", { style: { marginTop: 8 } }, children)));
+}
+Object.assign(PROGRAMS, {
+  mindset: {
+    kick: "Mentalność · osiąganie celów", title: "Mentalność",
+    north: "Cel 100 tys. zł/mies. nie wygrywa się motywacją, tylko standardem: robisz to, co ustaliłeś, także gdy się nie chce.",
+    drills: [
+      ["Najtrudniejsze najpierw", "Pierwsze 90 min wolnego czasu = zadanie, które najbardziej przybliża do pieniędzy (telefon, demo, oferta). Dopiero potem reszta."],
+      ["Wolumen", "Hormozi: zapisz dzisiejszą liczbę działań sprzedażowych (telefony, wiadomości, wizyty). Jutro +1."],
+      ["Lustro", "Wieczorem jedno zdanie: gdzie dziś negocjowałem ze sobą i przegrałem? Bez tłumaczenia się."],
+      ["Kontrola", "Marek Aureliusz: wypisz 2 rzeczy, które dziś zależą tylko od ciebie. Na nich skup całą energię."],
+      ["Premedytacja zła", "Seneka: wyobraź sobie najgorszy scenariusz dzisiejszego dnia i co wtedy robisz. Strach maleje, plan rośnie."],
+      ["Mamba 4:00", "Kobe: zrób jedną sesję pracy wtedy, gdy inni odpoczywają (przed zmianą, po zmianie). Przewaga rodzi się w godzinach, których nikt nie widzi."]
+    ],
+    rules: [
+      { who: "David Goggins", t: "Kalus na głowę", how: "Rób codziennie coś niewygodnego z wyboru. Wtedy niewygoda z przymusu (nocka, zmęczenie, odmowa klienta) przestaje cię łamać." },
+      { who: "Kobe Bryant", t: "Mamba Mentality", how: "Obsesja na punkcie procesu, nie wyniku. Kobe analizował każdy swój błąd na nagraniach. Twoja wersja: co tydzień przegląd — co działało, co nie, co zmieniam." },
+      { who: "Alex Hormozi", t: "Reguła 100", how: "100 działań przyciągających klientów dziennie przez 100 dni (telefony, wiadomości, treści). Na start mniej, ale liczone codziennie. Wolumen wygrywa z talentem." },
+      { who: "Jocko Willink", t: "Dyscyplina = wolność i pełna odpowiedzialność", how: "Wszystko, co dzieje się w twoim świecie, to twoja odpowiedzialność. Nie grafik, nie zmęczenie — ty. Z tego miejsca masz władzę, żeby to zmienić." },
+      { who: "Conor McGregor", t: "Pewność z przygotowania", how: "Wiara w siebie McGregora brała się z tysięcy godzin treningu i z tego, że mówił o celu tak, jakby był faktem. Pewność buduje się dowodami — codziennymi wykonanymi zadaniami." },
+      { who: "Marek Aureliusz / Seneka", t: "Stoicki dzień", how: "Rano: przygotuj się, że ludzie i okoliczności będą trudni. Wieczorem: rachunek sumienia jak u Seneki. W środku: rób swoje, bez czekania na nastrój." }
+    ]
+  },
+  dieta: {
+    kick: "Dietetyk · podejście ewolucyjne", title: "Dieta na masę",
+    north: "Jedz to, do czego człowiek jest przystosowany: mięso, ryby, jaja, podroby, owoce, warzywa, nabiał fermentowany. Mało przetworzonego, dużo gęstości odżywczej.",
+    drills: [
+      ["Białko w każdym posiłku", "Ok. 1,6–2,2 g/kg masy ciała dziennie, rozłożone na 3–5 posiłków. Mięso, ryby, jaja, skyr, twaróg."],
+      ["Podroby raz w tygodniu", "Wątróbka (np. 100 g) to witamina A, B12, żelazo, miedź. Nie częściej niż 1–2 razy w tygodniu — za dużo wit. A szkodzi."],
+      ["Tłusta ryba 2× w tyg.", "Łosoś, makrela, śledź, sardynki — omega-3 dla serca, mózgu i stawów."],
+      ["Kolor na talerzu", "Dziś 3 kolory warzyw lub owoców. Błonnik i potas dla jelit, nerek i ciśnienia."],
+      ["Fermentowane", "Kefir, jogurt naturalny, kiszona kapusta albo ogórki — dla jelit."],
+      ["Woda", "Ok. 35 ml/kg plus więcej w gorącej hali. Mocz jasnosłomkowy = dobrze."]
+    ],
+    rules: [
+      { who: "Masa", t: "Nadwyżka z kontrolą", how: "Ok. 250–400 kcal ponad zapotrzebowanie. Waga ma rosnąć powoli. Jeśli przez 2 tygodnie stoi, dodaj ok. 150 kcal; jeśli rośnie szybciej niż 0,5 kg/tydz., zdejmij." },
+      { who: "Narządy", t: "Wątroba, nerki, serce", how: "Mało alkoholu i fruktozy z napojów (wątroba), dużo wody i warzyw (nerki), ryby i oliwa zamiast przetworzonych tłuszczów (serce). Raz w roku badania krwi." },
+      { who: "Mikro", t: "Gęstość zamiast suplementów", how: "Jaja (cholina), wątróbka (A, B12), mięso czerwone (żelazo, cynk), ryby (D, omega-3, jod), warzywa liściaste (magnez, folian), owoce (wit. C, potas). Suplementy tylko na udokumentowane braki — zimą zwykle wit. D." },
+      { who: "Zmiany", t: "Jedzenie na nockach", how: "Główny posiłek przed zmianą, na nocce lżej i białkowo, bez ciężkich węglowodanów nad ranem. Po powrocie mały posiłek i sen. Nowa doba jedzenia zaczyna się po pobudce." },
+      { who: "Bezpieczeństwo", t: "Czerwone linie", how: "Bez długich głodówek na masie, bez surowego mięsa i niepasteryzowanego mleka. Przy objawach ze strony przewodu pokarmowego, nerek albo wątroby — lekarz, nie dieta z internetu." }
+    ]
+  },
+  finanse: {
+    kick: "Finansista · Buffett, Dalio, Housel, Sethi", title: "Zasady pieniędzy",
+    north: "Bogactwo to to, czego nie widać: pieniądze, których nie wydałeś. Najpierw poduszka i dyscyplina cyklu, potem inwestowanie.",
+    drills: [
+      ["Wolne dziś", "Sprawdź w Finansach kwotę „wolne na dziś” i trzymaj się jej. Ponad nią — tylko z decyzją, nie z impulsu."],
+      ["Reguła 48 h", "Każdy zakup powyżej 50 € odkładasz o 48 h. Połowa zachcianek znika sama."],
+      ["Automat", "Housel/Sethi: przelew na oszczędności w dniu wypłaty, zanim cokolwiek wydasz. Ustaw stałe zlecenie na dzień wypłaty."],
+      ["Jedna subskrypcja", "Przejrzyj jedną cykliczną płatność. Nie używasz co tydzień — wypowiedz."],
+      ["Wpis każdego wydatku", "Każdy wydatek dziś wpisany w aplikacji. Analityk działa tylko na prawdziwych danych."]
+    ],
+    rules: [
+      { who: "Warren Buffett", t: "Nie trać pieniędzy", how: "Pierwsza zasada: nie trać, druga: nie zapominaj o pierwszej. Zanim zainwestujesz złotówkę, spłać drogie długi i zbuduj poduszkę." },
+      { who: "Morgan Housel", t: "Margines bezpieczeństwa", how: "Poduszka 3–6 miesięcy wydatków podstawowych. Z dzieckiem w drodze celuj w górną granicę. To ona pozwala ci ryzykować w biznesie i tradingu bez paniki." },
+      { who: "Ramit Sethi", t: "Bogate życie świadomie", how: "Wydawaj bez wyrzutów na 1–2 rzeczy, które naprawdę kochasz, i bezlitośnie tnij resztę. Budżet to nie zakaz, tylko decyzja." },
+      { who: "Ray Dalio", t: "Zasady i diagnoza", how: "Każdy błąd finansowy zapisz: co się stało, dlaczego, jaka zasada na przyszłość. Ból + refleksja = postęp." },
+      { who: "Cykl wypłaty", t: "Budżet od wypłaty do wypłaty", how: "Liczysz od dnia wpływu, nie od 1. dnia miesiąca. Najpierw stałe opłaty i oszczędności, potem limit dzienny na resztę." },
+      { who: "Uwaga", t: "To nie jest porada inwestycyjna", how: "To zasady i fakty do twojej decyzji. Przy większych krokach (kredyt, inwestycje, podatki NL/PL) porozmawiaj z licencjonowanym doradcą." }
+    ]
+  },
+  tradezasady: {
+    kick: "Trader · ryzyko przed zyskiem", title: "Zasady tradera",
+    north: "W tradingu nie wygrywa najlepsza analiza, tylko najlepsze zarządzanie ryzykiem i dyscyplina dziennika. Zero gwarancji zysku.",
+    drills: [
+      ["Ryzyko na trade", "Ustal przed sesją: maks. 0,5–1% konta na transakcję i dzienny limit straty zgodny z zasadami prop firmy."],
+      ["Checklista setupu", "Wchodzisz tylko, gdy checklista jest pełna. Brak setupu = brak transakcji. To też wynik."],
+      ["Dziennik", "Każda transakcja: zrzut, powód wejścia, emocja, błąd. Bez wpisu nie ma kolejnej transakcji."],
+      ["Stop po 2 stratach", "Dwie straty z rzędu = koniec sesji. Revenge trading zabija konta szybciej niż zły setup."],
+      ["Przegląd tygodnia", "W weekend: 3 najlepsze i 3 najgorsze transakcje. Jeden wniosek na następny tydzień."]
+    ],
+    rules: [
+      { who: "Paul Tudor Jones", t: "Obrona przede wszystkim", how: "PTJ mówił, że najważniejsza jest obrona — myślisz o tym, ile możesz stracić, a nie ile zarobić. Szukasz sytuacji z asymetrią, np. ryzyko 1 do potencjału 3+." },
+      { who: "Stanley Druckenmiller", t: "Wielkość pozycji przy przekonaniu", how: "Druckenmiller mocno skaluje pozycję tylko przy wysokim przekonaniu, a w niepewności tnie. Dla ciebie: mniejsza pozycja, gdy setup nie jest A+." },
+      { who: "TJR / Alex G", t: "Proces i powtarzalność", how: "Jeden instrument (XAUUSD) albo indeks, jedna sesja, jeden model wejścia, przećwiczony na backteście. Konsekwencja w nudnym procesie daje statystykę." },
+      { who: "Prop firm", t: "Gra według zasad", how: "Dzienny i całkowity drawdown to twarde granice. Plan musi zakładać serię strat bez naruszenia limitów." },
+      { who: "Uwaga", t: "Bez obietnic", how: "Większość traderów detalicznych traci pieniądze. Trading jako ≥50% dochodu to cel — dowodem są miesiące statystyk w dzienniku, nie pojedyncze dni." }
+    ]
+  }
+});
