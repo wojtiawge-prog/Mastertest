@@ -32,7 +32,11 @@ Decyzje: pasek Dziś · Plan · Treningi · Kasa · Szuflada; Treningi = siłown
 
 - [x] v130 Pobudka i jedzenie: faktyczna pobudka z dziennika snu liczy plan (sleepPlan), nic nie wisi przed pobudką (bloki i zadania z godziną idą za nią w pełnej długości), przespany czas zabierają przyjemności (spacer, czas z Karoliną) z notką „Kara za zaspanie”; jedzenie: 2 h po wstaniu i 2 h przed snem nic, poza ranką pierwszy posiłek po deep worku; nagłówek: wczorajszy sen z dziennika, dzisiejszy jako plan; spacery w szablonach 20 min.
 
+- [x] v131 Szybszy start: własny moduł icons.js (48 ikon, 3,8 KB gzip zamiast lucide-react 176 KB), modulepreload app.js/icons.js/React, service worker: sieć maks. 1,5 s, potem pamięć (odświeżanie w tle). Fast 3G + CPU 4×: pierwsze wejście 5,6 → 4,7 s.
+
 ## Następna sesja
+- Wydajność dalej: timer przerwy poza App (rerender 2×/s), zapisy przez debounce zamiast useLayoutEffect, cache lsJSON/sleepPlan/shiftOfDate, synchronizacja co 3–5 min, wspólny zegar minutowy, lazy import rzadkich ekranów.
+- Pola dotyku: Nawyki (cały wiersz), Zadania (44 px, filtr Dziś), Siłownia (timer/serie), Książki (Cofnij przy usuwaniu), Żywienie (pola 44 px), min. font 12 px.
 - Spójny wygląd wnętrz szuflad (Finanse, Żywienie, Zadania, Książki: ściany tekstu i małe pola dotyku).
 - Treść posiłku na karcie TERAZ (produkty i makro z planu posiłków).
 - Nadrabianie rytmu: zaległa sesja przesuwa się na kolejny wolny slot w tygodniu.

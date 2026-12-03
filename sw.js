@@ -1,5 +1,5 @@
-const CACHE = "masterplan-v130";
-const SHELL = ["./", "./index.html", "./app.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
+const CACHE = "masterplan-v131";
+const SHELL = ["./", "./index.html", "./app.js", "./icons.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
@@ -8,9 +8,19 @@ self.addEventListener("fetch", e => {
   // Dane z chmury (Supabase) i inne API NIGDY z pamięci podręcznej — stara odpowiedź cofała odhaczone serie (28.11.2026).
   if (url.origin !== location.origin && !/(^|\.)esm\.sh$|fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) return;
   // index.html, app.js, sw.js: najpierw sieć (nowa wersja od razu), offline → pamięć
-  if (e.request.mode === "navigate" || (url.origin === location.origin && /(\/|index\.html|app\.js|sw\.js)$/.test(url.pathname))) {
-    e.respondWith(fetch(e.request, { cache: "no-store" }).then(res => { if (res && res.status === 200) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); } return res; })
-      .catch(() => caches.match(e.request).then(r => r || caches.match("./index.html"))));
+  // 03.12.2026: sieć, ale maks. 1,5 s czekania — potem wersja z pamięci (sieć i tak odświeża ją w tle na następny start)
+  if (e.request.mode === "navigate" || (url.origin === location.origin && /(\/|index\.html|app\.js|icons\.js|sw\.js)$/.test(url.pathname))) {
+    const req = e.request;
+    e.respondWith(new Promise(resolve => {
+      let done = false;
+      const fin = r => { if (!done && r) { done = true; resolve(r); } };
+      const fallback = () => caches.match(req).then(r => r || caches.match("./index.html"));
+      fetch(req, { cache: "no-store" }).then(res => {
+        if (res && res.status === 200) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); fin(res); }
+        else fallback().then(r => fin(r || res));
+      }).catch(() => fallback().then(r => fin(r || Response.error())));
+      setTimeout(() => { if (!done) caches.match(req).then(r => { if (r) fin(r); }); }, 1500);
+    }));
     return;
   }
   e.respondWith(caches.open(CACHE).then(cache =>
