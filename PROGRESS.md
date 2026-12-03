@@ -42,6 +42,12 @@ Decyzje: pasek Dziś · Plan · Treningi · Kasa · Szuflada; Treningi = siłown
 
 - [x] v135 Ochrona przed nadpisaniem przez uśpione karty: 03.12 o 22:18 karta Safari z danymi sprzed 16:00 po stuknięciu nadpisała dzień (przywrócone ręcznie z kopii w mp_backup.mp_state_20261203c + znanych zapisów). Teraz: znacznik `mp_rev` w localStorage — karta wracająca z tła, gdy inna zapisała dane, przeładowuje się przed zapisem; scalanie bez znanej bazy oddaje spory chmurze. Do zrobienia za zgodą: wyzwalacz historii zmian mp_state (mp_backup.mp_state_history).
 
+## Sprint stron 04–23.12 (v136)
+- [x] Tryb sprintu (`profile.sprint`, tylko nowe pole): w dniach 04–23.12 bloki deep / marketing / trading / nauka / strategia / sprzedaż mają treść pod strony WWW (demo → kontakt → follow-up → lejek → rozmowa); stare tytuły z planowania przed sprintem ustępują, tytuły o stronach zostają. SkupOS (sk2/mid) bez zmian — pilot 22.12.
+- [x] Karta TERAZ dla bloków sprintu: kroki, cel i dni do końca.
+- [x] Karta „Sprint” na Dziś: euro / cel, pasek, kontakty dziś vs cel (10 w dzień pracy, 25 w wolny), +1 kontakt / +1 rozmowa / zaliczka, kopiowanie wiadomości do firm, cennik.
+- Test: data podstawiona na 04.12, 79 ekranów, 0 błędów JS.
+
 ## Następna sesja
 - Wydajność dalej: timer przerwy poza App (rerender 2×/s), zapisy przez debounce zamiast useLayoutEffect, cache lsJSON/sleepPlan/shiftOfDate, synchronizacja co 3–5 min, wspólny zegar minutowy, lazy import rzadkich ekranów.
 - Pola dotyku: Nawyki (cały wiersz), Zadania (44 px, filtr Dziś), Siłownia (timer/serie), Książki (Cofnij przy usuwaniu), Żywienie (pola 44 px), min. font 12 px.

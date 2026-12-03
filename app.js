@@ -1830,7 +1830,7 @@ export default function App() {
             React.createElement("div", { key: tab, className: "mp-content", style: { animation: "fade .25s ease", padding: "0 16px" } },
                 !SECTION_TABS.includes(tab) && React.createElement(BackBar, { tab, setTab }),
                 React.createElement(SubTabs, { tab, setTab }),
-                tab === "dzis" && React.createElement(DzisView, { events, tasks, setTasks, daily, setDayFor, day, finance, diet, setTab, onAdd: () => { buzz(8); setQaOpen(true); }, onReport: () => setRepOpen(true) }),
+                tab === "dzis" && React.createElement(DzisView, { events, tasks, setTasks, daily, setDayFor, day, finance, diet, setTab, profile, setProfile, onAdd: () => { buzz(8); setQaOpen(true); }, onReport: () => setRepOpen(true) }),
                 tab === "treningi" && React.createElement(TreningiView, { events, daily, day, profile, setProfile, setTab }),
                 tab === "szuflada" && React.createElement(SzufladaView, { setTab, profile, setProfile }),
                 tab === "polacz" && React.createElement(PolaczView, { events, setTab, setToast }),
@@ -2371,7 +2371,9 @@ function dayItems(events, tasks, k, daily) {
     out.push({ kind: "block", t0, t1: t0 + 15, title: "\u{1F371} Spakuj na jutro: pude\u0142ko na d\u0142ug\u0105 przerw\u0119 + 2 przek\u0105ski (15 min)", bid: "pack" });
   }
   const planKey = sh === "Nocka" && shPrev === "Nocka" ? "Nocka2" : sh === "Wolne" && shPrev === "Nocka" ? "PoNocce" : sh;
+  const spr = sprintOn(k);
   (BLOCK_PLAN[planKey] || []).forEach(([id, title, st, min, par]) => {
+    if (spr && SPRINT_MAP[id] && !sprintOwn(bo[id])) title = SPRINT_MAP[id].t; // sprint stron (03.12.2026)
     const o = bo[id];
     if (o === "skip" || o && o.skip) return;
     if (PHASE_FROM[id] && k < PHASE_FROM[id] && !(o && o.at)) return;
@@ -2382,7 +2384,7 @@ function dayItems(events, tasks, k, daily) {
       title = `\u{1F4AC} Pewno\u015B\u0107 #${c.n}: ${c.t}`;
       min = Math.max(5, c.m + 3);
     }
-    if (o && o.title) title = o.title;
+    if (o && o.title && !(spr && SPRINT_MAP[id] && !sprintOwn(o))) title = o.title;
     let t0 = o && o.at ? hm2m(o.at) : blockStart(st, sp);
     if (t0 == null) return;
     if (repT0 != null && !par && !(o && o.at) && t0 >= repT0) return;
@@ -2390,7 +2392,7 @@ function dayItems(events, tasks, k, daily) {
     // późna pobudka: bloki „wake+” liczą się od faktycznej pobudki (sleepPlan), priorytety w pełnej długości (03.12.2026)
     if (id === "kar" && repT0 != null && t0 < repT0 && t0 + min > repT0) min = repT0 - t0;
     if (id === "wh" && sp.routine != null && t0 >= sp.routine) par = true; // Wim Hof w łóżku = część rutyny wieczornej, nie kolizja
-    out.push({ kind: "block", t0, t1: t0 + min, title: `${title} (${min} min)`, bid: id, moved: !!(o && o.at), par: !!par });
+    out.push({ kind: "block", t0, t1: t0 + min, title: `${title} (${min} min)`, bid: id, moved: !!(o && o.at), par: !!par, sprint: spr && SPRINT_MAP[id] ? SPRINT_MAP[id].k : undefined });
   });
   (events || []).filter((e) => e.date === k && e.time && !/Ranka|Popołudnie|Nocka/.test(e.title || "")).forEach((e) => {
     const t0 = hm2m(e.time);
@@ -2523,6 +2525,19 @@ function tzContent(i, ctx) {
   }
   if (i.kind === "meal") return { ...D, cat: "Posiłek", today: "Zjedz spokojnie, bez telefonu. Białko najpierw.", link: { tab: "diet", l: "Żywienie" }, meal: true, min: 0 };
   if (i.kind === "rout") return { ...D, cat: i.r === "m" ? "Rutyna poranna" : "Rutyna wieczorna", rout: true, min: 0, tip: i.r === "e" ? "Rutyna wieczorna = sygnał dla ciała, że czas spać. Po niej już nic poza snem." : "" };
+  if (i.sprint) {
+    const sc = sprintCfg();
+    const left = Math.max(0, Math.ceil((Date.parse(sc.until + "T23:59:00") - Date.now()) / 864e5));
+    const head = `Sprint: ${sc.euro || 0} / ${sc.goal} € · zostało ${left} dni · ${sc.price}`;
+    const S = {
+      build: { cat: "Sprint · budowa demo", goal: "Demo z ich nazwą i zdjęciami sprzedaje 5× lepiej niż sama wiadomość.", steps: ["Wybierz firmę: Google Maps / FB „Polacy w Bredzie/Tilburgu” — brak strony albo strona z 2015.", "Skopiuj szablon, podmień: nazwa, logo, zdjęcia z ich FB/Maps, usługi, telefon, mapa.", "Wrzuć pod link podglądu i sprawdź na telefonie.", "Zrób 2 zrzuty ekranu do wiadomości. Wpisz firmę w lejek."], notePh: "Dla jakiej firmy demo + link…" },
+      out: { cat: "Sprint · kontakt", goal: "Liczby sprzedają: 10 kontaktów dziś = szansa na 1 rozmowę.", today: SPRINT_MSG, steps: ["Lista 10 firm (te z demo najpierw).", "Wyślij wiadomość z linkiem demo (FB/WhatsApp/mail) albo zadzwoń.", "Każdy kontakt = „+1 kontakt” na ekranie Dziś.", "Odpowiedź „tak, proszę dzwonić” → umów termin w ciągu 24 h."], notePh: "Ile kontaktów, kto odpisał…" },
+      fup: { cat: "Sprint · follow-up", goal: "80% sprzedaży dzieje się po 2.–5. kontakcie.", steps: ["Odpisz każdemu, kto odpowiedział (także „nie teraz”).", "Przypomnij się tym sprzed 2 dni: „Czy miał Pan chwilę zerknąć na podgląd?”.", "Umów rozmowę: konkretny dzień i godzina, nie „kiedyś”."], notePh: "Kogo przypomniałem, kto umówiony…" },
+      pipe: { cat: "Sprint · lejek", goal: "Wiesz, ile brakuje do 1000 € i co robisz jutro.", steps: ["Policz: kontakty → odpowiedzi → rozmowy → oferty → zaliczki.", "Dla każdej gorącej firmy wpisz następny krok i datę.", "Jutro: kto pierwszy do telefonu?"], notePh: "Lejek: K / O / R / Z…" },
+      call: { cat: "Sprint · rozmowa", goal: "Rozmowa = pytania o ich biznes, nie wykład o stronie.", steps: ["Scenka z kursu (czat Kurs sprzedaży): „Mam stronę na Facebooku, wystarczy”.", "1 prawdziwy telefon do firmy, która widziała demo.", "Domknięcie: „Startujemy w poniedziałek? Zaliczka 50%, strona gotowa w 5 dni.”"], notePh: "Z kim rozmowa, wynik…" },
+    }[i.sprint] || {};
+    return { ...D, ...S, today: S.today || head, tip: i.sprint === "out" ? head : `Cennik: ${sc.price}`, link: { tab: "dzis", l: "Licznik sprintu" } };
+  }
   const b = i.bid;
   const tasks = ((ctx.tasks || {}).items || []).filter((t) => !t.done);
   const skTask = tasks.find((t) => /skup/i.test((t.title || "") + " " + (t.list || "") + " " + (t.note || "")));
@@ -2628,6 +2643,21 @@ function TerazSheet({ it, k, daily, tasks, rt, sp, done, onClose, onDone, onMeal
     c.link && React.createElement("button", { onClick: () => { onClose(); setTab && setTab(c.link.tab); }, style: { display: "block", width: "100%", minHeight: 48, marginTop: 8, background: "none", border: "none", color: "var(--jv)", fontWeight: 700, fontSize: 15, cursor: "pointer" } }, `${c.link.l} →`));
 }
 let MP_HINT = null;
+/* ===== SPRINT STRON (03.12.2026): do 23.12 biznesowe bloki pracują na sprzedaż 2–3 stron (cel 1000 €). Pilotaż SkupOS bez zmian. ===== */
+const SPRINT_DEF = { name: "Strony WWW", from: "2026-12-04", until: "2026-12-23", goal: 1000, price: "Start 349 € · Biznes 549 € · opieka 29 €/mies. · zaliczka 50%" };
+const sprintCfg = () => { let p = {}; try { p = (lsJSON("mp_profile_v1", {}) || {}).sprint || {}; } catch (e) { } return { ...SPRINT_DEF, ...p }; };
+const sprintOn = (k) => { const c = sprintCfg(); return c.off !== true && k >= (c.from || "0000") && k <= c.until; };
+const SPRINT_MAP = {
+  deep: { k: "build", t: "\u{1F310} Deep work: demo strony dla konkretnej firmy (z szablonu)" },
+  market: { k: "out", t: "\u{1F4DE} Kontakt z firmami: 10 wiadomości / telefonów z demo" },
+  tradeS: { k: "out", t: "\u{1F4DE} Kontakt z firmami: druga runda (10 kontaktów)" },
+  trade: { k: "fup", t: "\u{1F4E8} Follow-up: odpisz, przypomnij się, umów rozmowę" },
+  learn: { k: "fup", t: "\u{1F4E8} Follow-up i umawianie rozmów" },
+  strat: { k: "pipe", t: "\u{1F4CA} Lejek stron: kto, jaki etap, następny krok" },
+  sales: { k: "call", t: "\u{1F3AF} Sprzedaż strony: scenka z kursu + 1 prawdziwa rozmowa" },
+};
+const sprintOwn = (o) => !!(o && o.title && /stron|www|\u{1F310}|klient|lead|demo/i.test(o.title));
+const SPRINT_MSG = "Dzień dobry! Jestem Wojtek, robię nowoczesne strony dla polskich firm w okolicy. Przygotowałem już podgląd strony dla [FIRMA] — zobaczy Pan w 1 minutę: [LINK]. Gotowe w 5 dni, od 349 €. Mogę zadzwonić na 5 minut i pokazać szczegóły?";
 /* ===== RYTM TYGODNIA (03.12.2026): rzeczy z szuflad rozkładane automatycznie pod zmiany ===== */
 const RY_DEF = { train: 5, wh: 7, charyzma: 3, glos: 3, mental: 2, wytrz: 3, czyt: 7, looks: 1, pomiary: 1, przeglad: 1 };
 const RY_META = {
@@ -2734,7 +2764,43 @@ function useDayAct(k, daily, setDayFor, tasks, setTasks, events) {
 }
 const tzActionable = (i) => (i.kind === "block" && i.bid && i.bid !== "rep") || i.kind === "task" || (i.kind === "meal" && i.mid) || i.kind === "rout";
 /* ===== EKRAN DZIŚ ===== */
-function DzisView({ events, tasks, setTasks, daily, setDayFor, day, finance, diet, setTab, onAdd, onReport }) {
+function SprintCard({ k, profile, setProfile, sh }) {
+  const cfg = { ...SPRINT_DEF, ...((profile || {}).sprint || {}) };
+  const log = cfg.log || {};
+  const t = log[k] || {};
+  const target = sh === "Wolne" ? 25 : 10;
+  const left = Math.max(0, Math.ceil((Date.parse(cfg.until + "T23:59:00") - Date.now()) / 864e5));
+  const euro = +cfg.euro || 0;
+  const tot = Object.values(log).reduce((a, d) => ({ c: a.c + (+d.c || 0), r: a.r + (+d.r || 0) }), { c: 0, r: 0 });
+  const [sell, setSell] = useState(false);
+  const [amt, setAmt] = useState("");
+  const [cp, setCp] = useState(false);
+  const bump = (f, d) => { buzz(8); setProfile((p) => { const sp = { ...((p || {}).sprint || {}) }; const lg = { ...(sp.log || {}) }; const day = { ...(lg[k] || {}) }; day[f] = Math.max(0, (+day[f] || 0) + d); lg[k] = day; return { ...p, sprint: { ...sp, log: lg } }; }); };
+  const addSale = () => { const v = Math.round(parseFloat(String(amt).replace(",", ".")) || 0); if (!v) return; buzz(20); setProfile((p) => { const sp = { ...((p || {}).sprint || {}) }; return { ...p, sprint: { ...sp, euro: (+sp.euro || 0) + v, won: (+sp.won || 0) + 1, sales: [...(sp.sales || []), { d: k, v }] } }; }); setAmt(""); setSell(false); };
+  const pct = Math.min(1, euro / (cfg.goal || 1000));
+  const b = { flex: 1, minHeight: 48, borderRadius: 14, border: "1px solid var(--line2)", background: "var(--surface2)", color: "var(--text)", fontWeight: 800, fontSize: 14, cursor: "pointer" };
+  return React.createElement("div", { "data-sprint": "1", style: { marginTop: 12, padding: 16, borderRadius: 20, background: "var(--surface)", border: "1px solid rgba(212,165,55,.45)" } },
+    React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "baseline" } },
+      React.createElement("div", { style: { fontSize: 12, fontWeight: 800, letterSpacing: ".07em", color: "var(--prize2)", textTransform: "uppercase" } }, `\u{1F310} Sprint: ${cfg.name}`),
+      React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", fontWeight: 600 } }, `zostało ${left} dni`)),
+    React.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: 8, marginTop: 6 } },
+      React.createElement("div", { style: { fontSize: 32, fontWeight: 800, letterSpacing: "-.03em", fontVariantNumeric: "tabular-nums", color: euro >= cfg.goal ? "var(--green2)" : "var(--text)" } }, `${euro} €`),
+      React.createElement("div", { style: { fontSize: 14, color: "var(--muted)" } }, `z ${cfg.goal} € · sprzedane: ${+cfg.won || 0}`)),
+    React.createElement("div", { style: { height: 8, borderRadius: 8, background: "rgba(255,255,255,.07)", marginTop: 8, overflow: "hidden" } }, React.createElement("div", { style: { width: `${Math.round(pct * 100)}%`, height: "100%", background: "var(--prize2)", borderRadius: 8 } })),
+    React.createElement("div", { style: { fontSize: 13.5, color: "var(--muted)", marginTop: 10 } }, `Dziś: ${+t.c || 0}/${target} kontaktów · ${+t.r || 0} rozmów · razem w sprincie: ${tot.c} kontaktów, ${tot.r} rozmów`),
+    React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 10 } },
+      React.createElement("button", { onClick: () => bump("c", 1), style: { ...b, background: (+t.c || 0) >= target ? "rgba(16,185,129,.15)" : "var(--surface2)" } }, "+1 kontakt"),
+      React.createElement("button", { onClick: () => bump("r", 1), style: b }, "+1 rozmowa"),
+      React.createElement("button", { onClick: () => setSell((v) => !v), style: { ...b, background: "var(--prize2)", color: "#1a1206", border: "none" } }, "\u{1F4B6} Zaliczka")),
+    sell && React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 8 } },
+      React.createElement("input", { value: amt, onChange: (e) => setAmt(e.target.value), inputMode: "decimal", placeholder: "Kwota w € (np. 175)", style: { ...inputStyle, height: 48, flex: 1, fontSize: 16 } }),
+      React.createElement("button", { onClick: addSale, style: { ...b, flex: "none", padding: "0 16px", background: "var(--green)", color: "#04130c", border: "none" } }, "Zapisz")),
+    React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 8 } },
+      React.createElement("button", { onClick: async () => { try { await navigator.clipboard.writeText(SPRINT_MSG); setCp(true); setTimeout(() => setCp(false), 1800); } catch (e) { } }, style: { ...b, fontWeight: 700, fontSize: 13 } }, cp ? "\u2713 Skopiowano" : "Kopiuj wiadomość do firmy"),
+      (+t.c || 0) > 0 && React.createElement("button", { onClick: () => bump("c", -1), "aria-label": "Cofnij kontakt", style: { ...b, flex: "none", width: 48, fontWeight: 700 } }, "\u2212")),
+    React.createElement("div", { style: { fontSize: 12, color: "var(--faint)", marginTop: 8 } }, cfg.price));
+}
+function DzisView({ events, tasks, setTasks, daily, setDayFor, day, finance, diet, setTab, onAdd, onReport, profile, setProfile }) {
   tzCss();
   const k = todayKey();
   const [, tick] = useState(0);
@@ -2779,6 +2845,7 @@ function DzisView({ events, tasks, setTasks, daily, setDayFor, day, finance, die
         React.createElement("div", { style: { fontSize: 30, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.1 } }, "Dziś")),
       React.createElement("button", { onClick: onAdd, "aria-label": "Dodaj", style: { width: 48, height: 48, borderRadius: 15, border: "none", background: "var(--green)", color: "#04130c", display: "grid", placeItems: "center", cursor: "pointer" } }, React.createElement(Plus, { size: 26, strokeWidth: 2.4 }))),
     React.createElement(PushBanner, { setTab }),
+    sprintOn(k) && React.createElement(SprintCard, { k, profile, setProfile, sh }),
     cur ? React.createElement("div", { "data-dz": "now", style: { background: late ? "linear-gradient(160deg,#33240f 0%,#1d170f 65%)" : "linear-gradient(160deg,#123326 0%,#0f1d17 62%)", border: `1px solid ${late ? "rgba(245,158,11,.45)" : "rgba(52,211,153,.38)"}`, borderRadius: 24, padding: 18, position: "relative" } },
       React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 800, letterSpacing: ".07em", color: late ? "var(--amber)" : "var(--green2)", textTransform: "uppercase", paddingRight: 76 } },
         React.createElement("span", { style: { width: 8, height: 8, borderRadius: "50%", background: "currentColor", boxShadow: "0 0 0 4px rgba(52,211,153,.18)" } }),
