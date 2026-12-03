@@ -30,6 +30,8 @@ Decyzje: pasek Dziś · Plan · Treningi · Kasa · Szuflada; Treningi = siłown
 - [x] v128 Krok 3: pasek Dziś · Plan · Treningi · Kasa · Szuflada; Treningi z licznikami i edycją „ile w tygodniu” (pole `rytm` w profilu); Szuflada z wyszukiwarką; rytm tygodnia wstawiany do planu jako bloki `ry_*` (rt.b, edycja godzin jak inne bloki); stary FAB „Dodaj” usunięty.
 - [x] v129 Krok 4: Plan dnia = sama oś (3821 → 1725 px), karty wynik/cel/forma/nawyki/dziennik pod „Więcej o dniu” (logika bez zmian); podzakładki 44 px + podpowiedź przewijania; przycisk powrotu → Szuflada. Testy: 77 ekranów (390 i 1440 px), 0 błędów JS, brak poziomego przewijania; edycja godzin z karty TERAZ działa.
 
+- [x] v130 Pobudka i jedzenie: faktyczna pobudka z dziennika snu liczy plan (sleepPlan), nic nie wisi przed pobudką (bloki i zadania z godziną idą za nią w pełnej długości), przespany czas zabierają przyjemności (spacer, czas z Karoliną) z notką „Kara za zaspanie”; jedzenie: 2 h po wstaniu i 2 h przed snem nic, poza ranką pierwszy posiłek po deep worku; nagłówek: wczorajszy sen z dziennika, dzisiejszy jako plan; spacery w szablonach 20 min.
+
 ## Następna sesja
 - Spójny wygląd wnętrz szuflad (Finanse, Żywienie, Zadania, Książki: ściany tekstu i małe pola dotyku).
 - Treść posiłku na karcie TERAZ (produkty i makro z planu posiłków).
