@@ -14,10 +14,11 @@ Ostatnia aktualizacja: 03.12.2026 (sesja nocna)
 - [~] Faza 3 — sekcje: Trading przeniesiony do Kasy, „Dziś” → Plan › Wynik dnia. Pozostałe ekrany bez przebudowy wizualnej.
 - [x] Faza 4 — JARVIS AI: persona mentora, 5 ekspertów (Dietetyk, Trader, Finansista, Mowa i charyzma, Spokój i wizualizacja), pamięć faktów synchronizowana do `mp_jarvis_v1`, odprawa LOCK IN i wieczorne rozliczenie (klucz AI jak dotąd — tylko na urządzeniu).
 - [x] Faza 5 — Historia życia: oś tygodnie/miesiące/lata z danych, kamienie milowe, rozdziały, zdanie dnia, zdjęcia (IndexedDB, tylko na urządzeniu), rozdziały pisane przez JARVIS-a.
-- [ ] Faza 6 — promocja `next/` na główny adres (`old/` = kopia obecnej wersji, podbicie CACHE w sw.js).
+- [x] Faza 6 — promocja: JARVIS na głównym adresie (v125), poprzednia wersja w `old/`.
+- [ ] Faza 7 — prawdziwy redesign wizualny (układ ekranów, nie tylko karty).
 
 ## Co dalej
-1. Wdrożenie `next/` na GitHub Pages (wymaga dostępu push do repo).
+1. Redesign układu ekranów (Plan, Finanse, Trening, Żywienie, Rozwój).
 2. Przebudowa wizualna ekranów Ciało / Kasa / Głowa na komponenty `jv-*`.
 3. Klucz AI po stronie serwera (Supabase Edge Function + Secret) zamiast klucza w przeglądarce.
 4. Czat głosowy — dopiero po teście Web Speech API w Safari na iOS 18.
