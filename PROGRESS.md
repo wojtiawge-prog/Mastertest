@@ -36,6 +36,8 @@ Decyzje: pasek Dziś · Plan · Treningi · Kasa · Szuflada; Treningi = siłown
 
 - [x] v132 Pola dotyku: Nawyki i suple — cały wiersz odhacza; Zadania — kwadrat i gwiazdka 44 px; Siłownia — presety przerwy 44 px, serie 48 px, przyciski timera 48×44, „Zapisz serie” 44 px; Książki — +/−/pole stron/Koniec/dodaj 44 px, usuwanie z potwierdzeniem; Żywienie — pola ilości 44 px i 16 px (bez zoomu iOS); przycisk powrotu i chipy rytmu 44 px. Małe pola: Książki 121→0, Zadania 113→6, Siłownia 50→7, Nawyki 12→3.
 
+- [x] v133 Telefon i laptop: Supabase Edge Function `mp-push` (kod w supabase/functions/mp-push) + pg_cron co minutę. Tabele mp_push_subs / mp_push_queue / mp_cal / mp_push_keys (RLS bez polityk, tylko service_role). Klucze VAPID i sekret crona generowane i trzymane wyłącznie w bazie. Aplikacja: Szuflada › Telefon i laptop (instalacja, Włącz powiadomienia, test, kalendarz .ics, prywatny link alarmów dla automatyzacji MP Alarmy, skróty), baner na Dziś, harmonogram (5 min przed blokiem, „kop” 10 min po nieodhaczonym) wysyłany po każdej zmianie planu, push końca przerwy (odliczany na serwerze), stuknięcie w powiadomienie otwiera kartę TERAZ, Alt+1..5 na laptopie.
+
 ## Następna sesja
 - Wydajność dalej: timer przerwy poza App (rerender 2×/s), zapisy przez debounce zamiast useLayoutEffect, cache lsJSON/sleepPlan/shiftOfDate, synchronizacja co 3–5 min, wspólny zegar minutowy, lazy import rzadkich ekranów.
 - Pola dotyku: Nawyki (cały wiersz), Zadania (44 px, filtr Dziś), Siłownia (timer/serie), Książki (Cofnij przy usuwaniu), Żywienie (pola 44 px), min. font 12 px.

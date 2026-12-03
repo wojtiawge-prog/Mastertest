@@ -103,52 +103,97 @@ const idb = {
         } });
     },
 };
-const PUSH_VAPID = "BB8NsvgZjbmkaKZKDK3dJTsNAbsjNz-XdPyqB4SfRAXh8KyXXSZVgHdcDrX7t1V473uHfWasFFI6XBgY_EMN_UM";
-const getPushWorker = () => { try {
-    return (localStorage.getItem("mp_worker_url") || "").replace(/\/+$/, "");
-}
-catch (e) {
-    return "";
-} };
-const urlB64ToUint8 = (b64) => { const pad = "=".repeat((4 - (b64.length % 4)) % 4); const s = (b64 + pad).replace(/-/g, "+").replace(/_/g, "/"); const raw = atob(s); const out = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++)
+/* ===== POWIADOMIENIA PUSH (03.12.2026): Supabase Edge Function mp-push + pg_cron. Klucz prywatny tylko na serwerze. ===== */
+const MP_PUSH_FN = "https://rizfgnnlfdfigfyyrgon.supabase.co/functions/v1/mp-push";
+const urlB64ToUint8 = (b64) => { const pad = "=".repeat((4 - (b64.length % 4)) % 4); const s = (b64 + pad).replace(/-/g, "+").replace(/_/g, "/"); const raw = atob(s); const out = new Uint8Array(raw.length); for (let i = 0; i < raw.length; ++i)
     out[i] = raw.charCodeAt(i); return out; };
-const enablePush = async (timeStr) => {
-    const W = getPushWorker();
-    if (!W)
-        throw new Error("Najpierw wpisz adres Workera ponizej.");
-    if (!("serviceWorker" in navigator) || !("PushManager" in window))
-        throw new Error("To urzadzenie/przegladarka nie obsluguje push.");
+const u8ToB64u = (buf) => { const b = new Uint8Array(buf); let s = ""; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const mpIsIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent || "");
+const mpStandalone = () => { try { return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch (e) { return false; } };
+const mpPushOn = () => { try { return localStorage.getItem("mp_push_on") === "1"; } catch (e) { return false; } };
+const mpFn = async (path, body, method) => {
+    const t = typeof sync !== "undefined" && sync.cloud && sync.cloud.token ? await sync.cloud.token() : null;
+    if (!t) throw new Error("Zaloguj się do synchronizacji (Szuflada › Ustawienia), żeby powiadomienia znały Twoje konto.");
+    const r = await fetch(MP_PUSH_FN + path, { method: method || "POST", headers: { "content-type": "application/json", authorization: "Bearer " + t }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+    return j;
+};
+const enablePush = async () => {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || typeof Notification === "undefined")
+        throw new Error(mpIsIOS() && !mpStandalone() ? "Na iPhonie: Safari › Udostępnij › „Do ekranu początkowego”, potem otwórz MasterPlan z ikony i włącz tutaj." : "To urządzenie lub przeglądarka nie obsługuje powiadomień push.");
     const perm = await Notification.requestPermission();
     if (perm !== "granted")
-        throw new Error("Brak zgody na powiadomienia.");
+        throw new Error("Brak zgody na powiadomienia. iPhone: Ustawienia › Powiadomienia › MasterPlan › Zezwalaj.");
     const reg = await navigator.serviceWorker.ready;
+    const { publicKey } = await (await fetch(MP_PUSH_FN + "/vapid")).json();
     let sub = await reg.pushManager.getSubscription();
-    if (!sub)
-        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8(PUSH_VAPID) });
-    const parts = (timeStr || "07:00").split(":");
-    const hour = parseInt(parts[0], 10) || 7, minute = parseInt(parts[1], 10) || 0;
-    const res = await fetch(W + "/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ subscription: sub, hour, minute, tz: new Date().getTimezoneOffset() }) });
-    if (!res.ok)
-        throw new Error("Worker odrzucil subskrypcje (" + res.status + ").");
+    if (sub) { try { const k = sub.options && sub.options.applicationServerKey; if (k && u8ToB64u(k) !== publicKey) { await sub.unsubscribe(); sub = null; } } catch (e) { } }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8(publicKey) });
+    await mpFn("/subscribe", { subscription: sub.toJSON(), ua: navigator.userAgent });
+    try { localStorage.setItem("mp_push_on", "1"); } catch (e) { }
+    MP_SCHED.last = ""; // wymuś wysłanie harmonogramu
     return true;
 };
 const disablePush = async () => {
     try {
-        const W = getPushWorker();
         const reg = await navigator.serviceWorker.ready;
         const sub = await reg.pushManager.getSubscription();
-        if (sub) {
-            if (W) {
-                try {
-                    await fetch(W + "/unsubscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint }) });
-                }
-                catch (e) { }
-            }
-            await sub.unsubscribe();
-        }
-    }
-    catch (e) { }
+        if (sub) { try { await mpFn("/unsubscribe", { endpoint: sub.endpoint }); } catch (e) { } await sub.unsubscribe(); }
+    } catch (e) { }
+    try { localStorage.removeItem("mp_push_on"); } catch (e) { }
 };
+/* harmonogram dnia → serwer: 5 min przed blokiem + „kop” 10 min po końcu, jeśli nieodhaczone; plus kalendarz na 7 dni */
+const MP_SCHED = { last: "", t: null };
+const MP_KICKS = ["Nie odhaczone. Zrób to teraz albo przesuń — ale nie udawaj, że tego nie było.", "Plan bez wykonania to lista życzeń. 10 minut i ruszasz.", "Zmęczony? Masz jeszcze 60% w baku. Zrób chociaż pierwszy krok.", "Nikt tego za Ciebie nie zrobi. Odhacz albo przesuń świadomie.", "Dotrzymana obietnica wobec siebie = pewność siebie. Domknij to."];
+function mpBuildSchedule(events, tasks, daily) {
+    const out = [], cal = [];
+    const now = Date.now();
+    const clean = (t) => String(t || "").replace(/\s*\(\d+ min\)\s*$/, "").trim();
+    for (let d = 0; d < 7; d++) {
+        const k = addDays(todayKey(), d);
+        let items = []; try { items = dayItems(events, tasks, k, daily); } catch (e) { continue; }
+        const base = new Date(k + "T00:00:00").getTime();
+        const iso = (m) => new Date(base + m * 60000).toISOString();
+        const rt = (((daily || {})[k] || {}).rt) || {};
+        const isDone = (i) => i.kind === "meal" ? !!i.done : i.kind === "block" ? !!(rt.b || {})[i.bid] : i.kind === "task" ? !!(i.task && i.task.done) : i.kind === "rout" ? false : false;
+        items.forEach((i) => {
+            if (["block", "task", "meal", "shift", "event", "rout"].includes(i.kind) && i.t1 > i.t0)
+                cal.push({ uid: `${k}-${i.kind}-${i.bid || (i.task && i.task.id) || i.mid || i.r || i.t0}`, start: iso(i.t0), end: iso(i.t1), title: clean(i.title) });
+            if (d > 1) return;
+            if (!(i.kind === "block" || i.kind === "task" || (i.kind === "meal" && i.mid) || (i.kind === "rout" && i.r === "e"))) return;
+            if (isDone(i)) return;
+            const key = typeof tzKeyOf === "function" ? tzKeyOf(i) : String(i.t0);
+            const url = "./?tz=" + encodeURIComponent(k + "|" + key);
+            const t = clean(i.title);
+            const pre = base + (i.t0 - 5) * 60000;
+            if (pre > now) out.push({ at: new Date(pre).toISOString(), title: i.kind === "rout" ? "🌙 Za 5 min: rutyna wieczorna" : `Za 5 min: ${t}`, body: i.kind === "meal" ? "Spokojnie, bez telefonu. Białko najpierw." : i.kind === "rout" ? "Ostatni etap dnia. Po niej już tylko sen." : `${m2hm(i.t0)}–${m2hm(i.t1)} · stuknij, żeby otworzyć kartę TERAZ`, url, tag: "pre-" + key });
+            const dur = i.t1 - i.t0;
+            const kick = base + (i.t1 + 10) * 60000;
+            if ((i.kind === "block" || i.kind === "task") && dur >= 15 && i.bid !== "rep" && kick > now)
+                out.push({ at: new Date(kick).toISOString(), title: `⚠️ ${t.replace(/^[^\p{L}\p{N}]+\s*/u, "")}: nieodhaczone`, body: MP_KICKS[(i.t0 + d) % MP_KICKS.length], url, tag: "kick-" + key });
+        });
+    }
+    const alarms = {};
+    try { [0, 1].forEach((off) => { const L = iosAlarmList(lsJSON("mp_alarms_v1", null) || HOME_DEF_ALARMS, events, off); alarms[L.k] = L.items.map((x) => `${x.t}|${x.l}`).join(";"); }); } catch (e) { }
+    return { items: out.slice(0, 200), cal: cal.slice(0, 400), alarms };
+}
+function mpSyncSchedule(events, tasks, daily, force) {
+    if (!mpPushOn() && !localStorage.getItem("mp_cal_on")) return;
+    if (typeof sync === "undefined" || !sync.user) return;
+    clearTimeout(MP_SCHED.t);
+    MP_SCHED.t = setTimeout(async () => {
+        try {
+            const p = mpBuildSchedule(events, tasks, daily);
+            const sig = JSON.stringify(p);
+            if (!force && sig === MP_SCHED.last) return;
+            await mpFn("/schedule", mpPushOn() ? p : { items: [], cal: p.cal, alarms: p.alarms });
+            MP_SCHED.last = sig;
+        } catch (e) { }
+    }, force ? 300 : 3000);
+}
+let MP_TZ_HINT = null;
+try { window.__mpDebug = { build: (e, t, d) => mpBuildSchedule(e, t, d) }; } catch (e) { }
 /* ───────────────────────── helpers ───────────────────────── */
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
 const pad = (n) => String(n).padStart(2, "0");
@@ -360,6 +405,10 @@ const sync = {
       async user() {
         const { data } = await c.auth.getSession();
         return data.session ? data.session.user : null;
+      },
+      async token() {
+        const { data } = await c.auth.getSession();
+        return data.session ? data.session.access_token : null;
       },
       async signIn(e, p) {
         const { data, error } = await c.auth.signInWithPassword({ email: e, password: p });
@@ -1301,7 +1350,7 @@ export default function App() {
         return () => clearTimeout(t);
     }, []);
     const [ready, setReady] = useState(false);
-    const [tab, setTab] = useState("dzis");
+    const [tab, setTab] = useState(() => { try { const q = new URLSearchParams(location.search); const tz = q.get("tz"); if (tz && tz.includes("|")) { const [k, key] = tz.split("|"); MP_TZ_HINT = { k, key }; return "plan"; } const tb = q.get("tab"); if (tb && /^[a-z]+$/.test(tb)) return tb; } catch (e) { } return "dzis"; });
     const [qaOpen, setQaOpen] = useState(false);
     const [repOpen, setRepOpen] = useState(false);
     const [kOpen, setKOpen] = useState(false);
@@ -1648,12 +1697,25 @@ export default function App() {
         return () => { clearInterval(iv); document.removeEventListener("visibilitychange", onVis); window.removeEventListener("focus", onVis); };
     }, [timer.running]);
     const startTimer = (sec, label) => { if (audioRef.current)
-        audioRef.current.resume?.(); setTimer({ dur: sec, left: sec, running: true, label: label || "Regeneracja" }); };
+        audioRef.current.resume?.(); setTimer({ dur: sec, left: sec, running: true, label: label || "Regeneracja", sid: Date.now() }); };
+    // push „koniec przerwy” z serwera — przychodzi też przy zablokowanym ekranie (03.12.2026)
+    const tmrPrev = useRef(false);
+    useEffect(() => {
+        if (!mpPushOn()) { tmrPrev.current = timer.running; return; }
+        if (timer.running && timer.left > 0) mpFn("/timer", { sec: timer.left, title: "\u23F1 Koniec przerwy", body: `${timer.label || "Regeneracja"} \u2014 wracaj do serii.` }).catch(() => { });
+        else if (tmrPrev.current && !timer.running && timer.left > 0) mpFn("/cancel", { kind: "timer" }).catch(() => { });
+        tmrPrev.current = timer.running;
+    }, [timer.running, timer.sid]);
+    useEffect(() => { const h = (e) => { if (!e.altKey || e.ctrlKey || e.metaKey) return; const n = "12345".indexOf(e.key); if (n < 0) return; e.preventDefault(); setTab(["dzis", "plan", "treningi", "money", "szuflada"][n]); }; window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, []);
+    // harmonogram powiadomień planu + kalendarz → serwer (po każdej zmianie planu; co 15 min odświeżenie)
+    useEffect(() => { if (ready) mpSyncSchedule(events, tasks, daily); }, [ready, daily, tasks, events]);
+    useEffect(() => { const iv = setInterval(() => mpSyncSchedule(events, tasks, daily, true), 15 * 60000); return () => clearInterval(iv); }, [events, tasks, daily]);
     useEffect(() => {
         if (!("serviceWorker" in navigator))
             return;
         const h = (e) => { if (e.data && e.data.type === "open-briefing")
-            setTab("ai"); };
+            setTab("ai");
+            if (e.data && e.data.type === "open-url" && e.data.url) { try { const q = new URL(e.data.url, location.href).searchParams; const tz = q.get("tz"); if (tz && tz.includes("|")) { const [k, key] = tz.split("|"); MP_TZ_HINT = { k, key, t: Date.now() }; setTab("dzis"); setTimeout(() => setTab("plan"), 0); } else if (q.get("tab")) setTab(q.get("tab")); } catch (er) { } } };
         navigator.serviceWorker.addEventListener("message", h);
         return () => navigator.serviceWorker.removeEventListener("message", h);
     }, []);
@@ -1749,6 +1811,7 @@ export default function App() {
                 tab === "dzis" && React.createElement(DzisView, { events, tasks, setTasks, daily, setDayFor, day, finance, diet, setTab, onAdd: () => { buzz(8); setQaOpen(true); }, onReport: () => setRepOpen(true) }),
                 tab === "treningi" && React.createElement(TreningiView, { events, daily, day, profile, setProfile, setTab }),
                 tab === "szuflada" && React.createElement(SzufladaView, { setTab }),
+                tab === "polacz" && React.createElement(PolaczView, { events, setTab, setToast }),
                 tab === "jarvis" && React.createElement(JarvisBrief, { events, tasks, setTasks, daily, habits, finance, profile, setTab, setDayFor }),
                 tab === "historia" && React.createElement(Historia, { events, tasks, daily, habits, finance, profile }),
                 tab === "home" && React.createElement(Home, { profile, setProfile, habits, supps, day, daily, setDayFor, tasks, setTasks, events, setEvents, finance, setFinance, setToast, diet, toggleHabit, setTab, resetStats, journal, setJournal, setDay, view: "today" }),
@@ -1866,7 +1929,7 @@ const groupOf = (tab) => Object.keys(TAB_GROUPS).find((g) => TAB_GROUPS[g].some(
 const SECTION_TABS = [...SECTIONS.flatMap((s) => s.tabs.map(([id]) => id)), ...Object.values(TAB_GROUPS).flatMap((g) => g.map(([id]) => id))];
 const sectionOf = (tab) => { const t = groupOf(tab) || tab; return (SECTIONS.find((s) => s.tabs.some(([id]) => id === t)) || SECTIONS[SECTIONS.length - 1]).id; };
 /* poza menu, dostępne przez Szukaj (Ctrl+K) */
-const EXTRA_TABS = [["aitools", "Narzędzia AI"], ["resilience", "Reset głowy"], ["cel", "SkupOS"], ["saas", "Lejek i MRR"], ["bizplan", "BiznesPlan"], ["trade", "Trading"], ["tradezasady", "Zasady tradera"], ["home", "Wynik dnia"], ["cal", "Kalendarz"], ["habits", "Nawyki"], ["review", "Przegląd tygodnia"], ["diet", "Żywienie"], ["dieta", "Zasady diety"], ["sleep", "Sen"], ["health", "Zdrowie i pomiary"], ["looksmax", "Wygląd"], ["testo", "Testosteron"], ["finanse", "Zasady pieniędzy"], ["brama", "Brama wyjścia"], ["jarvis", "JARVIS"], ["ai", "Rozmowa z JARVIS"], ["historia", "Historia życia"], ["alarms", "Alarmy"], ["shifts", "Zmiany"], ["devpath", "Ścieżka rozwoju"]];
+const EXTRA_TABS = [["aitools", "Narzędzia AI"], ["resilience", "Reset głowy"], ["cel", "SkupOS"], ["saas", "Lejek i MRR"], ["bizplan", "BiznesPlan"], ["trade", "Trading"], ["tradezasady", "Zasady tradera"], ["home", "Wynik dnia"], ["cal", "Kalendarz"], ["habits", "Nawyki"], ["review", "Przegląd tygodnia"], ["diet", "Żywienie"], ["dieta", "Zasady diety"], ["sleep", "Sen"], ["health", "Zdrowie i pomiary"], ["looksmax", "Wygląd"], ["testo", "Testosteron"], ["finanse", "Zasady pieniędzy"], ["brama", "Brama wyjścia"], ["jarvis", "JARVIS"], ["ai", "Rozmowa z JARVIS"], ["historia", "Historia życia"], ["alarms", "Alarmy"], ["shifts", "Zmiany"], ["devpath", "Ścieżka rozwoju"], ["polacz", "Telefon i laptop: powiadomienia, kalendarz, alarmy"]];
 const noEmoji = (s) => String(s || "").replace(/^[\s\p{Extended_Pictographic}️‍☀-➿]+/u, "").trim();
 const fmtLeft = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + " min" : ""}`.trim() : `${m} min`);
 function SubTabs({ tab, setTab }) {
@@ -2684,6 +2747,7 @@ function DzisView({ events, tasks, setTasks, daily, setDayFor, day, finance, die
         React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", fontWeight: 700, letterSpacing: ".04em" } }, `${dname} \xB7 ${(sh || "Wolne").toUpperCase()}`),
         React.createElement("div", { style: { fontSize: 30, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.1 } }, "Dziś")),
       React.createElement("button", { onClick: onAdd, "aria-label": "Dodaj", style: { width: 48, height: 48, borderRadius: 15, border: "none", background: "var(--green)", color: "#04130c", display: "grid", placeItems: "center", cursor: "pointer" } }, React.createElement(Plus, { size: 26, strokeWidth: 2.4 }))),
+    React.createElement(PushBanner, { setTab }),
     cur ? React.createElement("div", { "data-dz": "now", style: { background: late ? "linear-gradient(160deg,#33240f 0%,#1d170f 65%)" : "linear-gradient(160deg,#123326 0%,#0f1d17 62%)", border: `1px solid ${late ? "rgba(245,158,11,.45)" : "rgba(52,211,153,.38)"}`, borderRadius: 24, padding: 18, position: "relative" } },
       React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 800, letterSpacing: ".07em", color: late ? "var(--amber)" : "var(--green2)", textTransform: "uppercase", paddingRight: 76 } },
         React.createElement("span", { style: { width: 8, height: 8, borderRadius: "50%", background: "currentColor", boxShadow: "0 0 0 4px rgba(52,211,153,.18)" } }),
@@ -2748,7 +2812,7 @@ function TreningiView({ events, daily, day, profile, setProfile, setTab }) {
 }
 /* ===== SZUFLADA: wszystko, czego nie ma w pasku ===== */
 const DRAWER = [
-  ["Organizacja", [["tasks", "✅", "Zadania"], ["shopping", "\u{1F6D2}", "Zakupy"], ["cal", "\u{1F4C5}", "Kalendarz"], ["habits", "\u{1F501}", "Nawyki i suple"], ["review", "\u{1F4CA}", "Przegląd tygodnia"], ["alarms", "⏰", "Alarmy"], ["shifts", "\u{1F5D3}️", "Zmiany"], ["home", "\u{1F3C6}", "Wynik dnia"]]],
+  ["Organizacja", [["polacz", "\u{1F4F2}", "Telefon i laptop"], ["tasks", "✅", "Zadania"], ["shopping", "\u{1F6D2}", "Zakupy"], ["cal", "\u{1F4C5}", "Kalendarz"], ["habits", "\u{1F501}", "Nawyki i suple"], ["review", "\u{1F4CA}", "Przegląd tygodnia"], ["alarms", "⏰", "Alarmy"], ["shifts", "\u{1F5D3}️", "Zmiany"], ["home", "\u{1F3C6}", "Wynik dnia"]]],
   ["Biznes", [["cel", "♻️", "SkupOS"], ["saas", "\u{1F680}", "Lejek i MRR"], ["bizplan", "\u{1F4CB}", "BiznesPlan"], ["trade", "\u{1F4C8}", "Trading"], ["tradezasady", "\u{1F4DC}", "Zasady tradera"]]],
   ["Ciało", [["diet", "\u{1F957}", "Żywienie"], ["dieta", "\u{1F4DC}", "Zasady diety"], ["sleep", "\u{1F319}", "Sen"], ["health", "\u{1FA7A}", "Zdrowie i pomiary"], ["looksmax", "\u{1F48E}", "Wygląd"], ["testo", "\u{1F525}", "Testosteron"]]],
   ["Kasa i głowa", [["finanse", "\u{1F4B6}", "Zasady pieniędzy"], ["brama", "\u{1F6AA}", "Brama wyjścia"], ["devpath", "\u{1F9ED}", "Ścieżka rozwoju"]]],
@@ -2768,6 +2832,64 @@ function SzufladaView({ setTab }) {
       React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8 } }, it.map(([id, e, l]) => React.createElement("button", { key: id + l, onClick: () => { buzz(5); if (id === "shopping") { MP_HINT = { diet: "shop" }; setTab("diet"); } else setTab(id); }, style: { minHeight: 78, padding: "12px 10px", borderRadius: 16, background: "var(--surface)", border: "1px solid var(--line)", color: "var(--text)", textAlign: "left", cursor: "pointer", display: "flex", flexDirection: "column", justifyContent: "space-between", opacity: g === "Rzadko" ? 0.6 : 1 } },
         React.createElement("span", { style: { fontSize: 21 } }, e), React.createElement("span", { style: { fontSize: 13, fontWeight: 650, lineHeight: 1.25, marginTop: 6 } }, l)))))));
 }
+/* ===== TELEFON I LAPTOP (03.12.2026): instalacja, powiadomienia, kalendarz, MP Alarmy ===== */
+let MP_INSTALL = null;
+try { window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); MP_INSTALL = e; }); } catch (e) { }
+function PolaczView({ events, setTab, setToast }) {
+  const [on, setOn] = useState(mpPushOn());
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState("");
+  const [tok, setTok] = useState(() => { try { return localStorage.getItem("mp_cal_tok") || ""; } catch (e) { return ""; } });
+  const [canInstall, setCanInstall] = useState(!!MP_INSTALL);
+  useEffect(() => { const iv = setInterval(() => setCanInstall(!!MP_INSTALL), 1500); return () => clearInterval(iv); }, []);
+  const standalone = mpStandalone(), ios = mpIsIOS();
+  const host = MP_PUSH_FN.replace(/^https:\/\//, "");
+  const icsHttps = tok ? `${MP_PUSH_FN}/ics?t=${tok}` : "", icsWebcal = tok ? `webcal://${host}/ics?t=${tok}` : "";
+  const alarmsUrl = tok ? `${MP_PUSH_FN}/alarms?t=${tok}` : "";
+  const run = async (key, fn) => { setBusy(key); setMsg(""); try { await fn(); } catch (e) { setMsg("⚠️ " + (e && e.message ? e.message : e)); } setBusy(""); };
+  const ensureTok = async () => { if (tok) return tok; const r = await mpFn("/cal-token", null, "GET"); try { localStorage.setItem("mp_cal_tok", r.token); localStorage.setItem("mp_cal_on", "1"); } catch (e) { } setTok(r.token); MP_SCHED.last = ""; return r.token; };
+  const copy = async (t, what) => { try { await navigator.clipboard.writeText(t); setMsg(`✓ Skopiowano: ${what}`); } catch (e) { setMsg(t); } };
+  const card = (title, sub, ...kids) => React.createElement("div", { style: { background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 18, padding: 16, marginBottom: 12 } },
+    React.createElement("div", { style: { fontWeight: 800, fontSize: 16.5 } }, title),
+    sub && React.createElement("div", { style: { fontSize: 13.5, color: "var(--muted)", marginTop: 4, lineHeight: 1.45 } }, sub), ...kids);
+  const btn = (label, onClick, primary, key) => React.createElement("button", { onClick, disabled: !!busy, style: { minHeight: 48, padding: "0 16px", borderRadius: 14, border: primary ? "none" : "1px solid var(--line2)", background: primary ? "var(--green)" : "var(--surface2)", color: primary ? "#04130c" : "var(--text)", fontWeight: 800, fontSize: 14.5, cursor: "pointer", marginTop: 12, marginRight: 8, opacity: busy && busy !== key ? 0.5 : 1 } }, busy === key ? "…" : label);
+  const stat = (ok, txt) => React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 10, fontSize: 14, fontWeight: 650, color: ok ? "var(--green2)" : "var(--amber)" } }, ok ? "✓" : "○", " ", txt);
+  const steps = (arr) => React.createElement("ol", { style: { margin: "10px 0 0", paddingLeft: 20, fontSize: 13.5, color: "var(--muted)", lineHeight: 1.6 } }, arr.map((x, i) => React.createElement("li", { key: i }, x)));
+  return React.createElement("div", { style: { paddingTop: 14 } },
+    React.createElement("div", { style: { fontSize: 30, fontWeight: 800, letterSpacing: "-.03em", marginBottom: 12 } }, "Telefon i laptop"),
+    msg && React.createElement("div", { style: { fontSize: 13.5, padding: "10px 12px", borderRadius: 12, background: "var(--surface2)", marginBottom: 12, wordBreak: "break-all" } }, msg),
+    card("1. Aplikacja na ekranie", ios ? "Powiadomienia na iPhonie działają tylko z ikony na ekranie początkowym." : "Na laptopie MasterPlan działa w osobnym oknie, z ikoną na pasku zadań.",
+      stat(standalone, standalone ? "Otwarte jako aplikacja" : "Otwarte w przeglądarce"),
+      !standalone && ios && steps(["Otwórz ten adres w Safari.", "Stuknij Udostępnij (kwadrat ze strzałką).", "„Do ekranu początkowego” → Dodaj.", "Od teraz otwieraj MasterPlan z ikony."]),
+      !standalone && !ios && (canInstall ? btn("⬇ Zainstaluj na tym komputerze", () => run("inst", async () => { MP_INSTALL.prompt(); await MP_INSTALL.userChoice; MP_INSTALL = null; setCanInstall(false); }), true, "inst") : steps(["Chrome lub Edge: ikona „Zainstaluj” po prawej stronie paska adresu.", "Albo menu ⋮ → „Zainstaluj MasterPlan”."]))),
+    card("2. Powiadomienia planu dnia", "5 min przed blokiem, „kop”, gdy blok minie nieodhaczony, i koniec przerwy na siłowni. Przychodzą też przy zablokowanym ekranie.",
+      stat(on, on ? "Włączone na tym urządzeniu" : "Wyłączone na tym urządzeniu"),
+      on ? React.createElement("div", null, btn("Wyślij test", () => run("test", async () => { const r = await mpFn("/test", {}); setMsg(r.devices ? `✓ Wysłano na ${r.devices} urządz.` : "⚠️ Serwer nie znalazł żadnego urządzenia. Wyłącz i włącz ponownie."); }), true, "test"), btn("Wyłącz", () => run("off", async () => { await disablePush(); setOn(false); }), false, "off"))
+        : btn("🔔 Włącz powiadomienia", () => run("on", async () => { await enablePush(); setOn(true); await ensureTok(); mpSyncSchedule(lsJSON("mp_events_v1", []), lsJSON("mp_tasks_v1", {}), lsJSON("mp_daily_v4", {}), true); setMsg("✓ Włączone. Stuknij „Wyślij test”."); }), true, "on"),
+      steps(["Telefon i laptop włączasz osobno (każde urządzenie raz).", "Tryb skupienia: Ustawienia › Skupienie › wybierz tryb › Aplikacje › dodaj MasterPlan, żeby przypomnienia przechodziły."])),
+    card("3. Plan w kalendarzu", "Bloki z 7 dni w kalendarzu iPhone'a, na zegarku i w Outlooku. Odświeża się sam co ok. 15 min.",
+      stat(!!tok, tok ? "Link kalendarza gotowy" : "Jeszcze nie dodany"),
+      !tok ? btn("📅 Utwórz link kalendarza", () => run("cal", ensureTok), true, "cal") : React.createElement("div", null,
+        React.createElement("a", { href: icsWebcal, style: { display: "inline-grid", placeItems: "center", minHeight: 48, padding: "0 16px", borderRadius: 14, background: "var(--green)", color: "#04130c", fontWeight: 800, fontSize: 14.5, marginTop: 12, marginRight: 8, textDecoration: "none" } }, "Dodaj do kalendarza iPhone"),
+        btn("Kopiuj link (Outlook)", () => copy(icsHttps, "link kalendarza"), false, "cp1"),
+        steps(["iPhone: stuknij zielony przycisk → Subskrybuj.", "Outlook na laptopie: Kalendarz › Dodaj kalendarz › Subskrybuj z internetu › wklej link.", "Link jest prywatny — nie wysyłaj go nikomu."]))),
+    card("4. MP Alarmy (budziki na iPhonie)", "Skrót „MP Alarmy” ustawia alarmy z Twojego planu. Najlepiej automatycznie, codziennie o 21:00, bez otwierania aplikacji.",
+      React.createElement(IOSAlarmCard, { alarmCfg: lsJSON("mp_alarms_v1", null) || HOME_DEF_ALARMS, events, setTab, compact: true }),
+      !tok ? btn("Utwórz prywatny link alarmów", () => run("cal", ensureTok), false, "cal") : React.createElement("div", null,
+        btn("Kopiuj link alarmów", () => copy(alarmsUrl, "link alarmów"), true, "cp2"),
+        steps(["Skróty › Automatyzacja › + › Pora dnia: 21:00, codziennie › „Uruchom natychmiast”.", "Akcja „Pobierz zawartość URL” → wklej skopiowany link.", "Akcja „Uruchom skrót” → MP Alarmy, wejście = zawartość z URL.", "Gotowe: co wieczór alarmy na jutro ustawiają się same."]))),
+    card("5. Laptop: skróty klawiszowe", null, steps(["Alt+1 Dziś · Alt+2 Plan · Alt+3 Treningi · Alt+4 Kasa · Alt+5 Szuflada", "Ctrl+K — szukaj dowolnego ekranu"])));
+}
+function PushBanner({ setTab }) {
+  const [x, setX] = useState(() => { try { return localStorage.getItem("mp_push_banner_x") === "1"; } catch (e) { return false; } });
+  if (x || mpPushOn()) return null;
+  return React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 16, background: "rgba(99,102,241,.12)", border: "1px solid rgba(99,102,241,.35)", marginBottom: 12 } },
+    React.createElement("span", { style: { fontSize: 22 } }, "🔔"),
+    React.createElement("button", { onClick: () => setTab("polacz"), style: { flex: 1, textAlign: "left", background: "none", border: "none", color: "var(--text)", cursor: "pointer", padding: 0, minHeight: 44 } },
+      React.createElement("div", { style: { fontWeight: 750, fontSize: 14.5 } }, "Włącz powiadomienia planu"),
+      React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)" } }, "Przypomnienia i koniec przerwy przy zablokowanym ekranie")),
+    React.createElement("button", { "aria-label": "Ukryj", onClick: () => { try { localStorage.setItem("mp_push_banner_x", "1"); } catch (e) { } setX(true); }, style: { width: 44, height: 44, background: "none", border: "none", color: "var(--faint)", fontSize: 18, cursor: "pointer" } }, "✕"));
+}
 function DayAgendaCard({ events, setEvents, tasks, setTasks, day, setDay, setTab, daily, setDayFor, setProfile }) {
   const [k, setK] = useState(todayKey());
   const [addOpen, setAddOpen] = useState(false);
@@ -2776,6 +2898,7 @@ function DayAgendaCard({ events, setEvents, tasks, setTasks, day, setDay, setTab
   const [tEdit, setTEdit] = useState(null);
   const [tz, setTz] = useState(null);
   const [tzShowDone, setTzShowDone] = useState(false);
+  useEffect(() => { const h = MP_TZ_HINT; if (!h || h.k !== k) return; const it = items.find((x) => tzKeyOf(x) === h.key); MP_TZ_HINT = null; if (it) setTz(it); });
   const setDayK = (fn) => { if (setDayFor) setDayFor(k, fn); else if (isToday) setDay(fn); };
   const openTimeEdit = (i) => {
     const base = String(i.title || "").replace(/\s*\(\d+ min\)\s*$/, "");
@@ -3109,7 +3232,7 @@ function Home({ profile, setProfile, habits, supps, day, daily, setDayFor, tasks
                 }
                 catch (e) { }
                 setPushOn(true);
-                setPushMsg("Push włączony ✓ Przypomnienie o " + t + " (nawet przy zamkniętej apce).");
+                setPushMsg("Powiadomienia włączone ✓ Przyjdą też przy zablokowanym ekranie.");
             }
             catch (e) {
                 setPushOn(false);
@@ -3356,12 +3479,8 @@ function Home({ profile, setProfile, habits, supps, day, daily, setDayFor, tasks
                             React.createElement("div", { style: { fontSize: 14.5, fontWeight: 600 } }, "Push na serwerze"),
                             React.createElement("div", { style: { fontSize: 11, color: "var(--faint)", marginTop: 1 } }, "Dzia\u0142a te\u017C przy zamkni\u0119tej apce"))),
                     React.createElement(Toggle, { on: pushOn, onChange: togglePush })),
-                React.createElement("input", { value: workerUrl, onChange: (e) => { setWorkerUrl(e.target.value); try {
-                        localStorage.setItem("mp_worker_url", e.target.value);
-                    }
-                    catch (er) { } }, placeholder: "https://...workers.dev", style: { ...inputStyle, fontSize: 12.5 } }),
                 pushMsg && React.createElement("div", { style: { fontSize: 12, color: pushMsg.indexOf("✓") >= 0 ? "var(--green2)" : "var(--gold)", marginTop: 10, lineHeight: 1.45 } }, pushMsg),
-                React.createElement("div", { style: { fontSize: 11, color: "var(--faint)", marginTop: 10, lineHeight: 1.5 } }, "Wymaga Twojego Workera (instrukcja: plik PORADNIK-PUSH). Godzina = ta z sekcji Raport dnia wy\u017Cej.")),
+                React.createElement("div", { style: { fontSize: 11, color: "var(--faint)", marginTop: 10, lineHeight: 1.5 } }, "Przypomnienia z Planu dnia (5 min przed blokiem i po nieodhaczonym) oraz koniec przerwy na si\u0142owni. Wszystko w Szuflada \u203A Telefon i laptop.")),
             React.createElement("div", { style: { background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 14, padding: 14, margin: "14px 0 10px" } },
                 React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 4 } },
                     React.createElement("span", { style: { fontSize: 18 } }, "\uD83D\uDCBE"),
