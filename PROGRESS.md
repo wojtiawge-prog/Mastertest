@@ -26,6 +26,6 @@ Ostatnia aktualizacja: 03.12.2026 (sesja dzienna: Plan dnia = pilot)
 ## Sesja dzienna 03.12 — Plan dnia jako pilot
 Decyzje: pasek Dziś · Plan · Treningi · Kasa · Szuflada; Treningi = siłownia, Wim Hof/spokój, mentalność, wytrzymałość, charyzma i głos, czytanie; rytm tygodnia automatyczny (realny zestaw); oś pionowa; Zrobione = 1 stuknięcie + opcjonalna notatka; wdrożenie od razu na główny adres (poprzednia wersja w old/).
 - [x] v127 Krok 1: karta TERAZ (stuknięcie wiersza), kwadrat 44 px odhacza bez otwierania, linia „teraz”, bieżący blok podświetlony, zrobione zwinięte, posiłek = 3 wyraźne przyciski, notatki w nowym polu `tn` dnia, naprawa przycisku „Wstałem” (pora snu po północy zapisana jako >1440).
-- [ ] Krok 2: ekran Dziś
-- [ ] Krok 3: nawigacja + rytm tygodnia
+- [x] v128 Krok 2: ekran Dziś (start): karta TERAZ/Następne/Zaległe, Otwórz + Zrobione, 3 KPI (bloki do wygranej, kcal, na dziś do wydania), chipy rytmu tygodnia, przycisk + (wydatek i posiłek otwierają formularz od razu, zadanie, zakup, Wstałem, trening).
+- [x] v128 Krok 3: pasek Dziś · Plan · Treningi · Kasa · Szuflada; Treningi z licznikami i edycją „ile w tygodniu” (pole `rytm` w profilu); Szuflada z wyszukiwarką; rytm tygodnia wstawiany do planu jako bloki `ry_*` (rt.b, edycja godzin jak inne bloki); stary FAB „Dodaj” usunięty.
 - [ ] Krok 4: spójny wygląd szuflad, testy GOTOWE

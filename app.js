@@ -1301,7 +1301,7 @@ export default function App() {
         return () => clearTimeout(t);
     }, []);
     const [ready, setReady] = useState(false);
-    const [tab, setTab] = useState("jarvis");
+    const [tab, setTab] = useState("dzis");
     const [qaOpen, setQaOpen] = useState(false);
     const [repOpen, setRepOpen] = useState(false);
     const [kOpen, setKOpen] = useState(false);
@@ -1746,6 +1746,9 @@ export default function App() {
             React.createElement("div", { key: tab, className: "mp-content", style: { animation: "fade .25s ease", padding: "0 16px" } },
                 !SECTION_TABS.includes(tab) && React.createElement(BackBar, { tab, setTab }),
                 React.createElement(SubTabs, { tab, setTab }),
+                tab === "dzis" && React.createElement(DzisView, { events, tasks, setTasks, daily, setDayFor, day, finance, diet, setTab, onAdd: () => { buzz(8); setQaOpen(true); }, onReport: () => setRepOpen(true) }),
+                tab === "treningi" && React.createElement(TreningiView, { events, daily, day, profile, setProfile, setTab }),
+                tab === "szuflada" && React.createElement(SzufladaView, { setTab }),
                 tab === "jarvis" && React.createElement(JarvisBrief, { events, tasks, setTasks, daily, habits, finance, profile, setTab, setDayFor }),
                 tab === "historia" && React.createElement(Historia, { events, tasks, daily, habits, finance, profile }),
                 tab === "home" && React.createElement(Home, { profile, setProfile, habits, supps, day, daily, setDayFor, tasks, setTasks, events, setEvents, finance, setFinance, setToast, diet, toggleHabit, setTab, resetStats, journal, setJournal, setDay, view: "today" }),
@@ -1834,7 +1837,7 @@ export default function App() {
                     React.createElement("button", { onClick: () => { setTab("devpath"); setMoreOpen(false); }, style: { background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 16, padding: "18px 10px", cursor: "pointer", color: "var(--text)", display: "flex", flexDirection: "column", alignItems: "center", gap: 9 } },
                         React.createElement(TrendingUp, { size: 24, color: "var(--green2)" }),
                         React.createElement("span", { style: { fontSize: 13.5, fontWeight: 700 } }, "\u015Acie\u017Cka \uD83D\uDDFA\uFE0F")))),
-            React.createElement(QuickAdd, { open: qaOpen, onClose: () => setQaOpen(false), setTab, onReport: () => setRepOpen(true) }),
+            React.createElement(QuickAdd, { open: qaOpen, onClose: () => setQaOpen(false), setTab, onReport: () => setRepOpen(true), onWake: () => setDayFor(todayKey(), (d) => ({ ...d, sl: { ...d.sl || {}, wake: (new Date()).getHours() * 60 + (new Date()).getMinutes() } })) }),
             repOpen && React.createElement(SelfReportModal, { k: evKeyNow(), onClose: () => setRepOpen(false), onSaved: () => setDayFor(evKeyNow(), (d) => ({ ...d, rt: { ...(d.rt || {}), b: { ...((d.rt || {}).b || {}), rep: true } } })) }),
             React.createElement(CmdK, { open: kOpen, onClose: () => setKOpen(false), setTab }),
             blkOpen && React.createElement(BlockScreen, { events: events || [], tasks, setTasks, daily, setDayFor, habits, onClose: () => { setBlkOpen(false); try { history.replaceState(null, "", window.location.pathname); } catch (e) { } } }),
@@ -1844,7 +1847,6 @@ export default function App() {
                 const Ic = n.icon;
                 const on = curSec === n.id;
                 return React.createElement(React.Fragment, { key: n.id },
-                    idx === 4 && React.createElement("button", { className: "mp-fab", "aria-label": "Szybko dodaj", onClick: () => { buzz(8); setQaOpen(true); } }, React.createElement(Plus, { size: 26, strokeWidth: 2.2 }), React.createElement("span", null, "Dodaj")),
                     React.createElement("button", { className: "mp-navbtn" + (on ? " on" : ""), onClick: () => { buzz(5); setTab(n.tabs[0][0]); } },
                         React.createElement(Ic, { size: 20, strokeWidth: on ? 2 : 1.5 }),
                         React.createElement("span", null, n.label)));
@@ -1852,21 +1854,19 @@ export default function App() {
 }
 /* ═══════════════ REDESIGN v2 (30.11.2026): sekcje, Dziś (wynik dnia), Sen, szybkie dodawanie, Ctrl+K ═══════════════ */
 const SECTIONS = [
-  { id: "jarvis", label: "JARVIS", icon: Zap, tabs: [["jarvis", "Odprawa"], ["ai", "Rozmowa"]] },
-  { id: "biznes", label: "Biznes", icon: Target, tabs: [["cel", "SkupOS"], ["saas", "Lejek i MRR"], ["bizplan", "BiznesPlan"], ["trade", "Trading"], ["tradezasady", "Zasady tradera"]] },
-  { id: "home", label: "Plan", icon: LayoutList, tabs: [["plan", "Plan dnia"], ["home", "Wynik dnia"], ["tasks", "Zadania"], ["cal", "Kalendarz"], ["habits", "Nawyki"], ["review", "Przegląd tygodnia"]] },
-  { id: "body", label: "Ciało", icon: Dumbbell, tabs: [["train", "Trening"], ["diet", "Żywienie"], ["dieta", "Zasady diety"], ["sleep", "Sen"], ["health", "Zdrowie i pomiary"], ["looksmax", "Wygląd"], ["testo", "Testosteron"]] },
-  { id: "kasa", label: "Kasa", icon: Wallet, tabs: [["money", "Finanse"], ["finanse", "Zasady pieniędzy"], ["brama", "Brama wyjścia"]] },
-  { id: "head", label: "Głowa", icon: Sparkles, tabs: [["mindset", "Mentalność"], ["charisma", "Charyzma"], ["glos", "Głos"], ["resilience", "Wytrzymałość"], ["medytacja", "Spokój i wizualizacja"], ["books", "Książki"], ["devpath", "Ścieżka"]] },
-  { id: "all", label: "Wszystko", icon: LayoutGrid, tabs: [["rozwoj", "Wszystkie sekcje"], ["historia", "Historia życia"], ["alarms", "Alarmy"], ["shifts", "Zmiany"]] },
+  { id: "dzis", label: "Dziś", icon: Sun, tabs: [["dzis", "Dziś"]] },
+  { id: "home", label: "Plan", icon: LayoutList, tabs: [["plan", "Plan dnia"], ["tasks", "Zadania"]] },
+  { id: "trening", label: "Treningi", icon: Flame, tabs: [["treningi", "Wszystkie"], ["train", "Siłownia"], ["medytacja", "Spokój"], ["mindset", "Mentalność"], ["resilience", "Wytrzymałość"], ["charisma", "Charyzma"], ["glos", "Głos"], ["books", "Czytanie"]] },
+  { id: "kasa", label: "Kasa", icon: Wallet, tabs: [["money", "Finanse"]] },
+  { id: "all", label: "Szuflada", icon: LayoutGrid, tabs: [["szuflada", "Szuflada"]] },
 ];
 /* jeden poziom zakładek — bez podgrup (03.12.2026) */
 const TAB_GROUPS = {};
 const groupOf = (tab) => Object.keys(TAB_GROUPS).find((g) => TAB_GROUPS[g].some(([id]) => id === tab)) || null;
 const SECTION_TABS = [...SECTIONS.flatMap((s) => s.tabs.map(([id]) => id)), ...Object.values(TAB_GROUPS).flatMap((g) => g.map(([id]) => id))];
-const sectionOf = (tab) => { const t = groupOf(tab) || tab; return (SECTIONS.find((s) => s.tabs.some(([id]) => id === t)) || SECTIONS[0]).id; };
+const sectionOf = (tab) => { const t = groupOf(tab) || tab; return (SECTIONS.find((s) => s.tabs.some(([id]) => id === t)) || SECTIONS[SECTIONS.length - 1]).id; };
 /* poza menu, dostępne przez Szukaj (Ctrl+K) */
-const EXTRA_TABS = [["aitools", "Narzędzia AI"], ["resilience", "Reset głowy"]];
+const EXTRA_TABS = [["aitools", "Narzędzia AI"], ["resilience", "Reset głowy"], ["cel", "SkupOS"], ["saas", "Lejek i MRR"], ["bizplan", "BiznesPlan"], ["trade", "Trading"], ["tradezasady", "Zasady tradera"], ["home", "Wynik dnia"], ["cal", "Kalendarz"], ["habits", "Nawyki"], ["review", "Przegląd tygodnia"], ["diet", "Żywienie"], ["dieta", "Zasady diety"], ["sleep", "Sen"], ["health", "Zdrowie i pomiary"], ["looksmax", "Wygląd"], ["testo", "Testosteron"], ["finanse", "Zasady pieniędzy"], ["brama", "Brama wyjścia"], ["jarvis", "JARVIS"], ["ai", "Rozmowa z JARVIS"], ["historia", "Historia życia"], ["alarms", "Alarmy"], ["shifts", "Zmiany"], ["devpath", "Ścieżka rozwoju"]];
 const noEmoji = (s) => String(s || "").replace(/^[\s\p{Extended_Pictographic}️‍☀-➿]+/u, "").trim();
 const fmtLeft = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + " min" : ""}`.trim() : `${m} min`);
 function SubTabs({ tab, setTab }) {
@@ -2014,13 +2014,16 @@ function SleepView({ daily, events, profile, setProfile, setDayFor, day }) {
       React.createElement(SleepLog, { key: tk + (mp.logSaved ? "s" : ""), mp, onSave: (v) => setDayFor(tk, (d) => ({ ...d, mplan: { ...(d.mplan || {}), ...v } })) })),
     React.createElement(HardSleepCard, { profile, setProfile, events, daily }));
 }
-function QuickAdd({ open, onClose, setTab, onReport }) {
+function QuickAdd({ open, onClose, setTab, onReport, onWake }) {
   const it = (Ic, label, sub, fn, tone) => React.createElement("button", { className: "mp-qa", onClick: () => { buzz(6); onClose(); fn(); } }, React.createElement("span", { className: "ic", style: { color: tone } }, React.createElement(Ic, { size: 22, strokeWidth: 1.6 })), React.createElement("span", { className: "t" }, label), React.createElement("span", { className: "s" }, sub));
   return React.createElement(Sheet, { open, onClose, title: "Szybko dodaj" },
     React.createElement("div", { className: "mp-qa-grid" },
-      it(Utensils, "Posiłek", "makro i kalorie", () => setTab("diet"), "var(--food)"),
+      it(Wallet, "Wydatek", "kwota i kategoria", () => { MP_HINT = { tx: true }; setTab("money"); }, "var(--green)"),
+      it(Utensils, "Posiłek", "makro i kalorie", () => { MP_HINT = { diet: "food", food: true }; setTab("diet"); }, "var(--food)"),
+      it(ListTodo, "Zadanie", "na dziś", () => setTab("tasks"), "var(--blue)"),
+      it(ShoppingCart, "Zakup", "lista zakupów", () => { MP_HINT = { diet: "shop", shop: true }; setTab("diet"); }, "var(--amber)"),
+      it(Sun, "Wstałem", "pobudka teraz", () => onWake && onWake(), "var(--sleep)"),
       it(Dumbbell, "Trening", "serie i rekordy", () => setTab("train"), "var(--train)"),
-      it(Pencil, "Notatka", "JARVIS", () => setTab("ai"), "var(--mind)"),
       it(Quote, "Raport dnia", "bez ściemy", () => onReport(), "var(--prize)")));
 }
 function CmdK({ open, onClose, setTab }) {
@@ -2303,6 +2306,7 @@ function dayItems(events, tasks, k, daily) {
     const t0 = hm2m(t.at);
     out.push({ kind: "task", t0, t1: t0 + (+t.min || 30), title: t.title, task: t, hard: false, par: !!t.par || !!t.meal }); // posiłek-zadanie (meal/par) = równolegle, np. w przerwie w pracy — bez kolizji
   });
+  ryInsert(out, events, k, bo, sp, repT0); // rytm tygodnia (03.12.2026)
   out.sort((a, b) => a.t0 - b.t0);
   const afterR = (a) => sp.routine != null && !a.par && !a.done && !(a.task && a.task.done) && (a.kind === "task" || a.kind === "block") && a.t0 >= sp.routine && a.t0 < sp.routine + 600;
   out.forEach((a) => {
@@ -2423,6 +2427,9 @@ function tzContent(i, ctx) {
     case "nap": return { ...D, cat: "Regeneracja", goal: "20 min, żeby wrócić do życia po zmianie.", steps: ["Alarm na 20 min.", "Połóż się, oczy zamknięte, zero scrollowania.", "Po pobudce: woda + światło."], tip: "Dłużej niż 25 min = głęboki sen i otumanienie.", notePh: "" };
     case "sun": return { ...D, cat: "Światło", goal: "Reset zegara biologicznego po nocce.", steps: ["10–20 min na dworze, bez okularów przeciwsłonecznych.", "Spacer lub stanie twarzą do nieba (nie w słońce).", "Bez telefonu."], tip: "Światło dzienne rano ułatwia zaśnięcie wieczorem (A. Huberman).", notePh: "" };
     default: {
+      if (i.rytm === "looks") return { ...D, cat: "Wygląd", title: "Wygląd: przegląd tygodnia", goal: "Raz w tygodniu dbasz o detale, które widać na co dzień.", steps: ["Peeling twarzy + maska / nawilżenie.", "Zarost i brwi: konturowanie.", "Włosy: maska, końcówki, plan strzyżenia (slick back).", "Zdjęcie przód/profil w tym samym świetle (porównanie co miesiąc)."], min: 20, link: { tab: "looksmax", l: "Wygląd" } };
+      if (i.rytm === "pomiary") return { ...D, cat: "Pomiary", title: "Pomiary tygodnia", goal: "Masa ma rosnąć 0,25–0,5 kg na tydzień, nie szybciej.", steps: ["Waga rano na czczo, po toalecie.", "Obwody: pas, klatka, ramię.", "Wpisz w Zdrowie i pomiary."], min: 5, link: { tab: "health", l: "Zdrowie i pomiary" }, notePh: "Waga / obwody…" };
+      if (i.rytm === "przeglad") return { ...D, cat: "Przegląd tygodnia", title: "Przegląd tygodnia", goal: "15–20 min: co dowiozłeś, co poprawić, plan na kolejny tydzień.", steps: ["Wygrane tygodnia: 3 rzeczy.", "Co nie poszło i dlaczego (bez wymówek).", "Jedna rzecz, która w przyszłym tygodniu najbardziej przybliża 100k.", "Sprawdź rytm: co ma 0 i kiedy to zrobisz."], min: 20, link: { tab: "review", l: "Przegląd tygodnia" }, notePh: "Jedna rzecz na przyszły tydzień…" };
       if (i.rytm && TZ_LIB[i.rytm]) {
         const ex = tzPick(TZ_LIB[i.rytm], k);
         const L = { charyzma: ["Charyzma", "charisma"], glos: ["Głos", "glos"], mental: ["Mentalność", "mindset"], wytrz: ["Wytrzymałość", "resilience"] }[i.rytm];
@@ -2501,6 +2508,241 @@ function TerazSheet({ it, k, daily, tasks, rt, sp, done, onClose, onDone, onMeal
       done ? React.createElement("button", { onClick: () => { onDone(false); onClose(); }, style: { ...big, flex: 2, background: "rgba(255,255,255,.06)", color: "var(--muted)" } }, "Cofnij zrobione") :
         React.createElement("button", { onClick: () => finish(() => onDone(true)), style: { ...big, flex: 2, background: "var(--green)", color: "#04130c" } }, "✓ Zrobione")),
     c.link && React.createElement("button", { onClick: () => { onClose(); setTab && setTab(c.link.tab); }, style: { display: "block", width: "100%", minHeight: 48, marginTop: 8, background: "none", border: "none", color: "var(--jv)", fontWeight: 700, fontSize: 15, cursor: "pointer" } }, `${c.link.l} →`));
+}
+let MP_HINT = null;
+/* ===== RYTM TYGODNIA (03.12.2026): rzeczy z szuflad rozkładane automatycznie pod zmiany ===== */
+const RY_DEF = { train: 5, wh: 7, charyzma: 3, glos: 3, mental: 2, wytrz: 3, czyt: 7, looks: 1, pomiary: 1, przeglad: 1 };
+const RY_META = {
+  train: { l: "Siłownia", e: "\u{1F3CB}️", tab: "train", c: "249,115,22" },
+  wh: { l: "Wim Hof i spokój", e: "\u{1F32C}️", tab: "medytacja", c: "124,196,255" },
+  mental: { l: "Mentalność", e: "\u{1F9E0}", tab: "mindset", c: "139,92,246", min: 5, plan: true },
+  wytrz: { l: "Wytrzymałość psychiczna", e: "\u{1FAA8}", tab: "resilience", c: "239,68,68", min: 5, plan: true },
+  charyzma: { l: "Charyzma", e: "\u{1F5E3}️", tab: "charisma", c: "212,165,55", min: 10, plan: true },
+  glos: { l: "Głos", e: "\u{1F399}️", tab: "glos", c: "45,212,191", min: 8, plan: true },
+  czyt: { l: "Czytanie", e: "\u{1F4D6}", tab: "books", c: "99,102,241" },
+  looks: { l: "Wygląd (looksmax)", e: "\u{1F48E}", tab: "looksmax", c: "236,72,153", min: 20, plan: true },
+  pomiary: { l: "Pomiary", e: "\u{1F4CF}", tab: "health", c: "167,139,250", min: 5, plan: true },
+  przeglad: { l: "Przegląd tygodnia", e: "\u{1F4CA}", tab: "review", c: "245,181,61", min: 20, plan: true },
+};
+const RY_ORDER = ["train", "wh", "charyzma", "glos", "mental", "wytrz", "czyt", "looks", "pomiary", "przeglad"];
+const ryTargets = () => { let p = {}; try { p = (lsJSON("mp_profile_v1", {}) || {}).rytm || {}; } catch (e) { } return { ...RY_DEF, ...p }; };
+const ryMonday = (k) => { const wd = (new Date(k + "T12:00:00")).getDay(); return addDays(k, -((wd + 6) % 7)); };
+const ryWeekKeys = (k) => { const m = ryMonday(k); return [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(m, n)); };
+const ryCache = {};
+function ryAssign(events, k) {
+  const days = ryWeekKeys(k);
+  const T = ryTargets();
+  const sig = days[0] + JSON.stringify(T) + days.map((d) => dayShift(events, d)).join(",");
+  if (ryCache[sig]) return ryCache[sig];
+  const sh = days.map((d) => dayShift(events, d));
+  const cap = sh.map((s, n) => s === "Wolne" ? (n > 0 && sh[n - 1] === "Nocka" ? 2 : 3) : s === "Popołudnie" ? 2 : 1);
+  const asg = days.map(() => []);
+  const put = (n, id) => { asg[n].push(id); cap[n]--; };
+  const wolne = sh.map((s, n) => s === "Wolne" ? n : -1).filter((n) => n >= 0);
+  if (T.przeglad > 0) put(wolne.length ? wolne[wolne.length - 1] : 6, "przeglad");
+  if (T.pomiary > 0) { const n = wolne.find((x) => cap[x] > 0); put(n != null ? n : 0, "pomiary"); }
+  if (T.looks > 0) { const n = [...wolne].reverse().find((x) => cap[x] > 0 && !asg[x].includes("przeglad")) ?? wolne.find((x) => cap[x] > 0); put(n != null ? n : 5, "looks"); }
+  ["charyzma", "glos", "wytrz", "mental"].forEach((id) => {
+    const want = Math.min(7, Math.max(0, +T[id] || 0));
+    for (let j = 0; j < want; j++) {
+      const ideal = Math.round((j + 0.5) * 7 / want - 0.5);
+      let best = -1, bs = 1e9;
+      for (let n = 0; n < 7; n++) {
+        if (asg[n].includes(id)) continue;
+        const sc = Math.abs(n - ideal) * 10 + (cap[n] > 0 ? 0 : 100) - Math.max(0, cap[n]);
+        if (sc < bs) { bs = sc; best = n; }
+      }
+      if (best >= 0) put(best, id);
+    }
+  });
+  const res = Object.fromEntries(days.map((d, n) => [d, asg[n]]));
+  ryCache[sig] = res;
+  return res;
+}
+function ryInsert(out, events, k, bo, sp, repT0) {
+  let ids = [];
+  try { ids = (ryAssign(events, k)[k] || []); } catch (e) { return; }
+  if (!ids.length) return;
+  const busy = out.filter((a) => a.kind !== "bed" && a.kind !== "meal" && !a.par).map((a) => [a.t0, a.t1]);
+  const w0 = (sp.plannedWake != null ? sp.plannedWake : 8 * 60) + 45;
+  const w1 = repT0 != null ? repT0 : sp.routine != null ? sp.routine : 22 * 60;
+  ids.forEach((id) => {
+    const M = RY_META[id]; if (!M) return;
+    const bid = "ry_" + id;
+    const o = bo[bid];
+    if (o === "skip" || o && o.skip) return;
+    const min = o && o.min ? +o.min : M.min;
+    let t0 = o && o.at ? hm2m(o.at) : null;
+    if (t0 == null) {
+      for (let t = w0; t + min <= w1; t += 5) { if (!busy.some(([a, b]) => t < b && t + min > a)) { t0 = t; break; } }
+    }
+    let par = false;
+    if (t0 == null) { t0 = Math.max(w0, w1 - min); par = true; }
+    busy.push([t0, t0 + min]);
+    out.push({ kind: "block", t0, t1: t0 + min, title: `${M.e} ${M.l} (${min} min)`, bid, rytm: id, moved: !!(o && o.at), par });
+  });
+}
+function ryWeekStats(events, daily, k) {
+  const T = ryTargets();
+  const days = ryWeekKeys(k);
+  const asg = (() => { try { return ryAssign(events, k); } catch (e) { return {}; } })();
+  return RY_ORDER.filter((id) => (+T[id] || 0) > 0).map((id) => {
+    const done = days.filter((d) => { const v = (daily || {})[d] || {}; const b = (v.rt || {}).b || {};
+      if (id === "train") return !!(v.workoutDone || b.train);
+      if (id === "wh") return !!b.wh;
+      if (id === "czyt") return !!((v.rt || {}).e || {}).e6;
+      return !!b["ry_" + id]; }).length;
+    return { id, ...RY_META[id], target: +T[id], done, today: (asg[k] || []).includes(id) };
+  });
+}
+/* wspólne akcje dnia dla ekranu Dziś (te same zapisy co Plan dnia: rt.b, mplan, zadania, rt.m/rt.e, notatka tn) */
+function useDayAct(k, daily, setDayFor, tasks, setTasks, events) {
+  const rec = (daily || {})[k] || {};
+  const rt = rec.rt || {};
+  const sp = sleepPlan(events, k, null, daily);
+  const routOf = (r) => r === "m" ? (sp.mShort ? ROUT_M.filter((x) => ROUT_M_SHORT.includes(x.id)) : ROUT_M) : ROUT_E;
+  const isDone = (i) => i.kind === "meal" ? !!i.done : i.kind === "block" ? !!(rt.b || {})[i.bid] : i.kind === "task" ? !!i.task.done : i.kind === "rout" ? routOf(i.r).every((x) => (rt[i.r] || {})[x.id]) : false;
+  const setD = (fn) => setDayFor && setDayFor(k, fn);
+  const toggleR = (r, id) => { setD((d) => ({ ...d, rt: { ...d.rt || {}, [r]: { ...(d.rt || {})[r] || {}, [id]: !((d.rt || {})[r] || {})[id] } } })); buzz(6); };
+  const setMeal = (mid, mode) => { setD((d) => { const mp = d.mplan || {}; const cur = mp[mid] || {}; const nx = mode === "plan" ? { done: true, own: false } : mode === "own" ? { done: true, own: true } : { done: false, own: false }; return { ...d, mplan: { ...mp, [mid]: { ...cur, ...nx, t: cur.t || (new Date()).toTimeString().slice(0, 5) } } }; }); buzz(8); };
+  const markDone = (i, on) => {
+    if (i.kind === "block") { if (!!(rt.b || {})[i.bid] !== on) toggleR("b", i.bid); }
+    else if (i.kind === "task") { if (!!i.task.done !== on) { setTasks((p) => ({ ...p, items: (p.items || []).map((t) => t.id === i.task.id ? { ...t, done: on } : t) })); buzz(8); } }
+    else if (i.kind === "meal") setMeal(i.mid, on ? "plan" : "none");
+    else if (i.kind === "rout") setD((d) => ({ ...d, rt: { ...d.rt || {}, [i.r]: { ...(d.rt || {})[i.r] || {}, ...Object.fromEntries(routOf(i.r).map((x) => [x.id, on])) } } }));
+  };
+  const saveNote = (nk, txt) => setD((d) => ({ ...d, tn: { ...d.tn || {}, [nk]: txt } }));
+  return { rt, sp, isDone, markDone, setMeal, toggleR, saveNote };
+}
+const tzActionable = (i) => (i.kind === "block" && i.bid && i.bid !== "rep") || i.kind === "task" || (i.kind === "meal" && i.mid) || i.kind === "rout";
+/* ===== EKRAN DZIŚ ===== */
+function DzisView({ events, tasks, setTasks, daily, setDayFor, day, finance, diet, setTab, onAdd, onReport }) {
+  tzCss();
+  const k = todayKey();
+  const [, tick] = useState(0);
+  useEffect(() => { const iv = setInterval(() => tick((x) => x + 1), 30000); return () => clearInterval(iv); }, []);
+  const [tz, setTz] = useState(null);
+  const [won, setWon] = useState(false);
+  const A = useDayAct(k, daily, setDayFor, tasks, setTasks, events);
+  let items = []; try { items = dayItems(events, tasks, k, daily); } catch (e) { }
+  const nowM = (new Date()).getHours() * 60 + (new Date()).getMinutes();
+  const act = items.filter((i) => tzActionable(i) || (i.kind === "block" && i.bid === "rep"));
+  const open = act.filter((i) => !A.isDone(i));
+  const cur = open.find((i) => i.t0 <= nowM && nowM < i.t1) || open.find((i) => i.t0 > nowM) || open.filter((i) => i.t1 <= nowM).slice(-1)[0] || null;
+  const late = cur && cur.t1 <= nowM;
+  const nexts = open.filter((i) => cur && i !== cur && i.t0 >= cur.t0).slice(0, 2);
+  const missed = open.filter((i) => i.t1 <= nowM && i !== cur).length;
+  const doneN = act.filter((i) => A.isDone(i)).length;
+  const sh = dayShift(events, k);
+  const dname = (new Date()).toLocaleDateString("pl-PL", { weekday: "short", day: "numeric", month: "numeric" }).toUpperCase();
+  let kcal = 0, kcalT = 0; try { const ev = evalPlanDay(k, daily[k], dietMultOf(diet)); kcal = Math.round(ev.total.kcal); kcalT = Math.round(ev.planned.kcal); } catch (e) { }
+  let allow = null; try { allow = finAnalyze(finance, k).allowNow; } catch (e) { }
+  const wk = ryWeekStats(events, daily, k);
+  const c = cur ? tzContent(cur, { k, daily, tasks, day }) : null;
+  const left = cur ? (cur.t0 <= nowM && !late ? cur.t1 - nowM : cur.t0 - nowM) : 0;
+  const pct = cur && cur.t0 <= nowM && !late ? Math.max(0, Math.min(1, (nowM - cur.t0) / Math.max(1, cur.t1 - cur.t0))) : 0;
+  const winPct = act.length ? doneN / act.length : 0;
+  const quickDone = (i) => { if (i.bid === "rep") { onReport && onReport(); return; } A.markDone(i, true); setWon(true); buzz(20); setTimeout(() => setWon(false), 700); };
+  const lbl = { fontSize: 12, color: "var(--faint)", fontWeight: 800, letterSpacing: ".07em", textTransform: "uppercase", margin: "20px 0 8px" };
+  const kpi = (big, small, bar, col) => React.createElement("div", { style: { background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 16, padding: 12, minWidth: 0 } },
+    React.createElement("div", { style: { fontSize: 21, fontWeight: 800, letterSpacing: "-.02em", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: col || "var(--text)" } }, big),
+    React.createElement("div", { style: { fontSize: 12, color: "var(--muted)", marginTop: 2, lineHeight: 1.3 } }, small),
+    bar != null && React.createElement("div", { style: { height: 6, borderRadius: 6, background: "rgba(255,255,255,.07)", marginTop: 8, overflow: "hidden" } }, React.createElement("div", { style: { width: `${Math.round(Math.min(1, bar) * 100)}%`, height: "100%", background: "var(--green2)", borderRadius: 6 } })));
+  const row = (i) => React.createElement("button", { key: tzKeyOf(i) + i.t0, onClick: () => i.bid === "rep" ? onReport && onReport() : setTz(i), style: { width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", minHeight: 58, background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 16, marginBottom: 8, color: "var(--text)", textAlign: "left", cursor: "pointer" } },
+    React.createElement("span", { style: { width: 44, fontSize: 14, color: "var(--muted)", fontWeight: 700, fontVariantNumeric: "tabular-nums" } }, m2hm(i.t0)),
+    React.createElement("span", { style: { flex: 1, fontWeight: 650, fontSize: 15, lineHeight: 1.3 } }, String(i.title || "").replace(/\s*\(\d+ min\)\s*$/, "")),
+    React.createElement("span", { style: { fontSize: 12.5, color: "var(--faint)" } }, `${Math.max(0, i.t1 - i.t0)} min`));
+  return React.createElement("div", { style: { paddingTop: 14 } },
+    won && React.createElement("div", { style: { position: "fixed", inset: 0, zIndex: 80, display: "grid", placeItems: "center", background: "rgba(5,10,8,.55)", pointerEvents: "none" } },
+      React.createElement("div", { className: "tz-win", style: { width: 108, height: 108, borderRadius: "50%", background: "var(--green)", display: "grid", placeItems: "center", fontSize: 58, color: "#04130c", fontWeight: 900, boxShadow: "0 0 60px rgba(16,185,129,.55)" } }, "✓")),
+    React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 } },
+      React.createElement("div", null,
+        React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", fontWeight: 700, letterSpacing: ".04em" } }, `${dname} \xB7 ${(sh || "Wolne").toUpperCase()}`),
+        React.createElement("div", { style: { fontSize: 30, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.1 } }, "Dziś")),
+      React.createElement("button", { onClick: onAdd, "aria-label": "Dodaj", style: { width: 48, height: 48, borderRadius: 15, border: "none", background: "var(--green)", color: "#04130c", display: "grid", placeItems: "center", cursor: "pointer" } }, React.createElement(Plus, { size: 26, strokeWidth: 2.4 }))),
+    cur ? React.createElement("div", { "data-dz": "now", style: { background: late ? "linear-gradient(160deg,#33240f 0%,#1d170f 65%)" : "linear-gradient(160deg,#123326 0%,#0f1d17 62%)", border: `1px solid ${late ? "rgba(245,158,11,.45)" : "rgba(52,211,153,.38)"}`, borderRadius: 24, padding: 18, position: "relative" } },
+      React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 800, letterSpacing: ".07em", color: late ? "var(--amber)" : "var(--green2)", textTransform: "uppercase", paddingRight: 76 } },
+        React.createElement("span", { style: { width: 8, height: 8, borderRadius: "50%", background: "currentColor", boxShadow: "0 0 0 4px rgba(52,211,153,.18)" } }),
+        late ? `Zaległe \xB7 miało być ${m2hm(cur.t0)}` : cur.t0 <= nowM ? `Teraz \xB7 do ${m2hm(cur.t1)}` : `Następne \xB7 o ${m2hm(cur.t0)}`),
+      !late && React.createElement("div", { style: { position: "absolute", right: 16, top: 16, width: 62, height: 62, borderRadius: "50%", background: `conic-gradient(var(--green2) 0 ${Math.round(pct * 100)}%, rgba(255,255,255,.08) 0)`, display: "grid", placeItems: "center" } },
+        React.createElement("div", { style: { width: 50, height: 50, borderRadius: "50%", background: "#10241b", display: "grid", placeItems: "center", fontSize: 14, fontWeight: 800, fontVariantNumeric: "tabular-nums" } }, left >= 60 ? `${Math.floor(left / 60)}h${String(left % 60).padStart(2, "0")}` : `${left}′`)),
+      React.createElement("div", { style: { fontSize: 23, fontWeight: 800, letterSpacing: "-.02em", margin: "10px 0 4px", lineHeight: 1.2, paddingRight: 70 } }, c.cat !== "Blok" && c.title.length < 34 ? c.title : String(cur.title || "").replace(/\s*\(\d+ min\)\s*$/, "")),
+      React.createElement("div", { style: { fontSize: 14.5, color: "#cfe9dc", lineHeight: 1.45 } }, c.today || c.goal || (c.steps[0] || "")),
+      React.createElement("div", { style: { display: "flex", gap: 10, marginTop: 16 } },
+        React.createElement("button", { onClick: () => cur.bid === "rep" ? onReport && onReport() : setTz(cur), style: { flex: 1, height: 52, borderRadius: 16, border: "none", background: "rgba(255,255,255,.09)", color: "var(--text)", fontWeight: 800, fontSize: 16, cursor: "pointer" } }, "▶ Otwórz"),
+        React.createElement("button", { onClick: () => cur.kind === "meal" || cur.kind === "rout" ? setTz(cur) : quickDone(cur), style: { flex: 1, height: 52, borderRadius: 16, border: "none", background: "var(--green)", color: "#04130c", fontWeight: 800, fontSize: 16, cursor: "pointer" } }, "✓ Zrobione"))) :
+      React.createElement("div", { style: { padding: 22, borderRadius: 24, background: "var(--surface)", border: "1px solid var(--line)", textAlign: "center" } },
+        React.createElement("div", { style: { fontSize: 40 } }, "\u{1F3C1}"), React.createElement("div", { style: { fontWeight: 800, fontSize: 18, marginTop: 6 } }, "Plan na dziś zamknięty"), React.createElement("div", { style: { color: "var(--muted)", fontSize: 14, marginTop: 4 } }, "Rutyna wieczorna i sen. Jutro od nowa, wyżej.")),
+    missed > 0 && React.createElement("button", { onClick: () => setTab("plan"), style: { width: "100%", minHeight: 44, marginTop: 10, borderRadius: 14, border: "1px solid rgba(245,158,11,.35)", background: "rgba(245,158,11,.08)", color: "var(--amber)", fontWeight: 700, fontSize: 13.5, cursor: "pointer" } }, `⚠️ Zaległe dziś: ${missed} — nadrób albo przesuń w Planie →`),
+    nexts.length > 0 && React.createElement("div", { style: lbl }, "Następne"),
+    nexts.map(row),
+    React.createElement("div", { style: lbl }, "Dzień"),
+    React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8 } },
+      kpi(`${doneN}/${act.length}`, winPct >= 0.8 ? "wygrany ✓" : `do wygranej: ${Math.max(0, Math.ceil(act.length * 0.8) - doneN)}`, winPct, winPct >= 0.8 ? "var(--green2)" : null),
+      kpi(kcal ? kcal.toLocaleString("pl-PL") : "—", kcalT ? `kcal z ${kcalT.toLocaleString("pl-PL")}` : "kcal", kcalT ? kcal / kcalT : null),
+      kpi(allow == null ? "—" : `${allow < 0 ? "−" : ""}${Math.abs(Math.round(allow))} €`, allow != null && allow < 0 ? "ponad budżet dziś" : "na dziś do wydania", null, allow != null && allow < 0 ? "var(--red)" : null)),
+    React.createElement("div", { style: lbl }, "Tydzień \xB7 rytm"),
+    React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 } }, wk.map((w) => { const ok = w.done >= w.target; return React.createElement("button", { key: w.id, onClick: () => setTab(w.tab), style: { minHeight: 36, fontSize: 13, padding: "7px 11px", borderRadius: 999, background: "var(--surface2)", border: `1px solid ${ok ? "rgba(52,211,153,.35)" : w.today ? "rgba(212,165,55,.45)" : "var(--line)"}`, color: ok ? "var(--green2)" : w.today ? "var(--prize2)" : "var(--muted)", fontWeight: 650, cursor: "pointer" } }, `${ok ? "✓ " : ""}${({ wh: "Wim Hof", wytrz: "Wytrzymałość", looks: "Wygląd", przeglad: "Przegląd" })[w.id] || w.l.split(" ")[0]} ${w.done}/${w.target}`); })),
+    React.createElement("button", { onClick: () => setTab("plan"), style: { display: "block", width: "100%", minHeight: 48, marginTop: 14, background: "none", border: "none", color: "var(--jv)", fontWeight: 700, fontSize: 15, cursor: "pointer" } }, "Cały plan dnia →"),
+    tz && React.createElement(TerazSheet, { key: tzKeyOf(tz), it: items.find((x) => tzKeyOf(x) === tzKeyOf(tz)) || tz, k, daily, tasks, rt: A.rt, sp: A.sp, day, done: A.isDone(items.find((x) => tzKeyOf(x) === tzKeyOf(tz)) || tz), setTab, onClose: () => setTz(null), onDone: (on) => A.markDone(items.find((x) => tzKeyOf(x) === tzKeyOf(tz)) || tz, on), onMeal: (m) => A.setMeal(tz.mid, m), onRoutItem: (r, id) => A.toggleR(r, id), onTime: () => { setTz(null); setTab("plan"); }, onNote: A.saveNote }));
+}
+/* ===== TRENINGI ===== */
+function TreningiView({ events, daily, day, profile, setProfile, setTab }) {
+  const k = todayKey();
+  const wk = ryWeekStats(events, daily, k);
+  const T = ryTargets();
+  const all = RY_ORDER.map((id) => wk.find((w) => w.id === id) || { id, ...RY_META[id], target: 0, done: 0 });
+  const totD = wk.reduce((a, w) => a + Math.min(w.done, w.target), 0), totT = wk.reduce((a, w) => a + w.target, 0);
+  const [edit, setEdit] = useState(false);
+  const sub = (id) => {
+    if (id === "train") { const wid = (day && day.workoutId) || nextPPL(daily); const w = WORKOUTS.find((x) => x.id === wid); return w ? `Następna: ${w.short}` : "Program PPL"; }
+    if (id === "wh") return ((((daily || {})[k] || {}).rt || {}).b || {}).wh ? "Dziś zrobione ✓" : "3 rundy, codziennie";
+    if (id === "czyt") return "Książka w rutynie wieczornej";
+    if (TZ_LIB[id]) return tzPick(TZ_LIB[id], k).n;
+    return { looks: "Raz w tygodniu: skóra, włosy, zarost", pomiary: "Waga na czczo + obwody", przeglad: "W ostatni wolny dzień" }[id] || "";
+  };
+  const setT = (id, d) => setProfile && setProfile((p) => ({ ...p, rytm: { ...(p.rytm || {}), [id]: Math.max(0, Math.min(7, (((p.rytm || {})[id] != null ? (p.rytm || {})[id] : RY_DEF[id]) + d))) } }));
+  return React.createElement("div", { style: { paddingTop: 14 } },
+    React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 14 } },
+      React.createElement("div", null,
+        React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", fontWeight: 700, letterSpacing: ".04em" } }, `TEN TYDZIEŃ \xB7 ${totD}/${totT} SESJI`),
+        React.createElement("div", { style: { fontSize: 30, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.1 } }, "Treningi")),
+      React.createElement("button", { onClick: () => setEdit((v) => !v), style: { minHeight: 44, padding: "0 14px", borderRadius: 13, border: "1px solid var(--line2)", background: edit ? "var(--text)" : "var(--surface)", color: edit ? "#000" : "var(--text)", fontWeight: 700, fontSize: 13.5, cursor: "pointer" } }, edit ? "Gotowe" : "Ile w tygodniu")),
+    edit && React.createElement("div", { style: { fontSize: 13, color: "var(--muted)", margin: "-4px 0 12px", lineHeight: 1.45 } }, "Plan dnia sam rozkłada te sesje pod Twoje zmiany (ranka: minimum, wolne: najwięcej). Siłownia, Wim Hof i czytanie siedzą w szablonach dnia, tu ustawiasz tylko cel do licznika."),
+    all.map((w) => React.createElement("div", { key: w.id, role: "button", onClick: () => !edit && setTab(w.tab), style: { display: "flex", gap: 14, alignItems: "center", padding: 14, borderRadius: 18, background: "var(--surface)", border: `1px solid ${w.target && w.done >= w.target ? "rgba(52,211,153,.35)" : "var(--line)"}`, marginBottom: 10, minHeight: 74, cursor: edit ? "default" : "pointer", opacity: !w.target && !edit ? 0.5 : 1 } },
+      React.createElement("div", { style: { width: 46, height: 46, borderRadius: 14, background: `rgba(${w.c},.15)`, display: "grid", placeItems: "center", fontSize: 22, flexShrink: 0 } }, w.e),
+      React.createElement("div", { style: { flex: 1, minWidth: 0 } },
+        React.createElement("div", { style: { fontWeight: 750, fontSize: 15.5 } }, w.l),
+        React.createElement("div", { style: { fontSize: 13, color: "var(--muted)", marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, w.today && w.done < w.target ? "Dziś w planie: " + sub(w.id) : sub(w.id))),
+      edit ? React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6 } },
+        React.createElement("button", { onClick: () => setT(w.id, -1), style: { width: 44, height: 44, borderRadius: 12, border: "1px solid var(--line2)", background: "var(--surface2)", color: "var(--text)", fontSize: 20, cursor: "pointer" } }, "−"),
+        React.createElement("div", { style: { width: 26, textAlign: "center", fontWeight: 800, fontSize: 17 } }, T[w.id] || 0),
+        React.createElement("button", { onClick: () => setT(w.id, 1), style: { width: 44, height: 44, borderRadius: 12, border: "1px solid var(--line2)", background: "var(--surface2)", color: "var(--text)", fontSize: 20, cursor: "pointer" } }, "+")) :
+        React.createElement("div", { style: { textAlign: "right", flexShrink: 0 } },
+          React.createElement("div", { style: { fontWeight: 800, fontSize: 18, color: w.target && w.done >= w.target ? "var(--green2)" : "var(--text)", fontVariantNumeric: "tabular-nums" } }, w.target ? `${w.done}/${w.target}` : "—"),
+          React.createElement("div", { style: { fontSize: 11, color: "var(--faint)", fontWeight: 600 } }, "w tygodniu")))));
+}
+/* ===== SZUFLADA: wszystko, czego nie ma w pasku ===== */
+const DRAWER = [
+  ["Organizacja", [["tasks", "✅", "Zadania"], ["shopping", "\u{1F6D2}", "Zakupy"], ["cal", "\u{1F4C5}", "Kalendarz"], ["habits", "\u{1F501}", "Nawyki i suple"], ["review", "\u{1F4CA}", "Przegląd tygodnia"], ["alarms", "⏰", "Alarmy"], ["shifts", "\u{1F5D3}️", "Zmiany"], ["home", "\u{1F3C6}", "Wynik dnia"]]],
+  ["Biznes", [["cel", "♻️", "SkupOS"], ["saas", "\u{1F680}", "Lejek i MRR"], ["bizplan", "\u{1F4CB}", "BiznesPlan"], ["trade", "\u{1F4C8}", "Trading"], ["tradezasady", "\u{1F4DC}", "Zasady tradera"]]],
+  ["Ciało", [["diet", "\u{1F957}", "Żywienie"], ["dieta", "\u{1F4DC}", "Zasady diety"], ["sleep", "\u{1F319}", "Sen"], ["health", "\u{1FA7A}", "Zdrowie i pomiary"], ["looksmax", "\u{1F48E}", "Wygląd"], ["testo", "\u{1F525}", "Testosteron"]]],
+  ["Kasa i głowa", [["finanse", "\u{1F4B6}", "Zasady pieniędzy"], ["brama", "\u{1F6AA}", "Brama wyjścia"], ["devpath", "\u{1F9ED}", "Ścieżka rozwoju"]]],
+  ["Rzadko", [["jarvis", "⚡", "JARVIS: odprawa"], ["ai", "\u{1F4AC}", "JARVIS: rozmowa"], ["historia", "\u{1F4D6}", "Historia życia"], ["rozwoj", "\u{1F5C2}️", "Stary spis sekcji"], ["aitools", "\u{1F916}", "Narzędzia AI"]]],
+];
+const DRAWER_IDS = DRAWER.flatMap(([, it]) => it.map(([id]) => id));
+function SzufladaView({ setTab }) {
+  const [q, setQ] = useState("");
+  const qq = q.trim().toLowerCase();
+  const extra = [["Treningi", [["treningi", "\u{1F525}", "Treningi"], ["train", "\u{1F3CB}️", "Siłownia"], ["medytacja", "\u{1F32C}️", "Wim Hof i spokój"], ["mindset", "\u{1F9E0}", "Mentalność"], ["resilience", "\u{1FAA8}", "Wytrzymałość"], ["charisma", "\u{1F5E3}️", "Charyzma"], ["glos", "\u{1F399}️", "Głos"], ["books", "\u{1F4DA}", "Książki"]]], ["Pasek", [["dzis", "☀️", "Dziś"], ["plan", "\u{1F5D3}️", "Plan dnia"], ["money", "\u{1F4B6}", "Finanse"]]]];
+  const groups = (qq ? [...DRAWER, ...extra] : DRAWER).map(([g, it]) => [g, it.filter(([id, e, l]) => !qq || (l + " " + g).toLowerCase().includes(qq))]).filter(([, it]) => it.length);
+  return React.createElement("div", { style: { paddingTop: 14 } },
+    React.createElement("div", { style: { fontSize: 30, fontWeight: 800, letterSpacing: "-.03em", marginBottom: 12 } }, "Szuflada"),
+    React.createElement("input", { value: q, onChange: (e) => setQ(e.target.value), placeholder: "\u{1F50D} Szukaj: zadania, sen, SkupOS…", style: { ...inputStyle, height: 48, marginBottom: 6 } }),
+    groups.map(([g, it]) => React.createElement("div", { key: g },
+      React.createElement("div", { style: { fontSize: 12, color: "var(--faint)", fontWeight: 800, letterSpacing: ".07em", textTransform: "uppercase", margin: "16px 0 8px" } }, g),
+      React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8 } }, it.map(([id, e, l]) => React.createElement("button", { key: id + l, onClick: () => { buzz(5); if (id === "shopping") { MP_HINT = { diet: "shop" }; setTab("diet"); } else setTab(id); }, style: { minHeight: 78, padding: "12px 10px", borderRadius: 16, background: "var(--surface)", border: "1px solid var(--line)", color: "var(--text)", textAlign: "left", cursor: "pointer", display: "flex", flexDirection: "column", justifyContent: "space-between", opacity: g === "Rzadko" ? 0.6 : 1 } },
+        React.createElement("span", { style: { fontSize: 21 } }, e), React.createElement("span", { style: { fontSize: 13, fontWeight: 650, lineHeight: 1.25, marginTop: 6 } }, l)))))));
 }
 function DayAgendaCard({ events, setEvents, tasks, setTasks, day, setDay, setTab, daily, setDayFor, setProfile }) {
   const [k, setK] = useState(todayKey());
@@ -4085,7 +4327,7 @@ function FinAnalyst({ finance, setFinance, setToast, onAdd }) {
 }
 function Money({ finance, setFinance, events, setTab, setToast, setShopping, daily, diet }) {
     const [fv, setFv] = useState("an");
-    const [addOpen, setAddOpen] = useState(false);
+    const [addOpen, setAddOpen] = useState(() => { if (MP_HINT && MP_HINT.tx) { MP_HINT = null; return true; } return false; });
     const [type, setType] = useState("expense");
     const [amount, setAmount] = useState("");
     const [cat, setCat] = useState(finance.cats[0]?.id);
@@ -6399,8 +6641,8 @@ function BackBar({ tab, setTab }) {
   const name = HUB_NAMES[tab] || (tab === "ai" ? "JARVIS" : "");
   return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, paddingTop: 14, marginBottom: -12 } }, /* @__PURE__ */ React.createElement("button", { onClick: () => {
     buzz(5);
-    setTab("rozwoj");
-  }, style: { ...iconBtn, width: "auto", padding: "0 12px", height: 34, fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center", gap: 4, color: "var(--muted)" } }, /* @__PURE__ */ React.createElement(ChevronLeft, { size: 16 }), "Rozw\xF3j"), name && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--faint)" } }, "/ ", name));
+    setTab("szuflada");
+  }, style: { ...iconBtn, width: "auto", padding: "0 12px", height: 34, fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center", gap: 4, color: "var(--muted)" } }, /* @__PURE__ */ React.createElement(ChevronLeft, { size: 16 }), "Szuflada"), name && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--faint)" } }, "/ ", name));
 }
 
 /* ───────────────────────── DIET / FITATU-STYLE ───────────────────────── */
@@ -6998,7 +7240,8 @@ function ItemRow({ it, onToggle, onDel, onPrice }) {
             React.createElement(X, { size: 15 }))));
 }
 function Diet({ diet, setDiet, shopping, setShopping, day, setDay, profile, supps, measures, finance, setFinance, setToast, daily, setDayFor }) {
-    const [seg, setSeg] = useState("plan");
+    const [seg, setSeg] = useState(() => (MP_HINT && MP_HINT.diet) || "plan");
+    const hint0 = useRef(MP_HINT); if (MP_HINT && MP_HINT.diet) MP_HINT = null;
     const dietMult = (STAGES.find((x) => x.k === (diet.stage || 1)) || STAGES[0]).mult;
     useEffect(() => {
         const st = diet.stage || 1;
@@ -7077,6 +7320,7 @@ function Diet({ diet, setDiet, shopping, setShopping, day, setDay, profile, supp
         setFoodOpen(false);
     };
     const openFoodSheet = () => { setFoodQuery(""); setSelFood(null); setManualOpen(false); setFn(""); setFk(""); setFp(""); setFc(""); setFf(""); setFoodOpen(true); };
+    useEffect(() => { const h = hint0.current; if (!h) return; hint0.current = null; if (h.food) openFoodSheet(); if (h.shop) { setSn(""); setSStore(store === "all" ? (shopping.stores || [])[0] : store); setShopOpen(true); } }, []);
     const pickFood = (it) => { setSelFood(it); setQty(it.u === "ml" ? 250 : isWeight(it.u) ? 100 : 1); };
     const scale = selFood ? (parseFloat(qty) || 0) / foodRef(selFood.u) : 0;
     const scaled = selFood ? { kcal: selFood.kcal * scale, p: selFood.p * scale, c: selFood.c * scale, f: selFood.f * scale } : null;
@@ -8775,7 +9019,7 @@ const CSS = `
 
 .mp-root [style*="font-weight: 800"]{font-weight:700 !important;}
 .mp-root h1{letter-spacing:-.025em;}
-.mp-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:460px;margin:0 auto;display:grid;grid-template-columns:repeat(8,1fr);align-items:end;
+.mp-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:460px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;
   padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:rgba(10,15,13,.86);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);border-top:1px solid var(--line);}
 .mp-nav .mp-cmdk-btn{display:none;}
 .mp-navbtn{background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 5px;min-height:48px;color:var(--faint);position:relative;}
