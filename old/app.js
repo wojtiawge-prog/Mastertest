@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from "react";
-import { Flame, Check, Plus, X, Dumbbell, Wallet, ListTodo, Sun, Pill, Timer as TimerIcon, ChevronRight, ChevronLeft, Trash2, ArrowRightLeft, Pause, Play, RotateCcw, Minus, TrendingUp, Target, MoreHorizontal, Coffee, Moon, Zap, PiggyBank, Pencil, Star, CalendarDays, BarChart3, Coins, AlertTriangle, Settings, Bell, Quote, Sparkles, ArrowDownToLine, Lightbulb, Apple, Beef, Wheat, Droplet, ShoppingCart, Store, Carrot, Utensils } from "lucide-react";
+import { Flame, Check, Plus, X, Dumbbell, Wallet, ListTodo, Sun, Pill, Timer as TimerIcon, ChevronRight, ChevronLeft, Trash2, ArrowRightLeft, Pause, Play, RotateCcw, Minus, TrendingUp, Target, MoreHorizontal, Coffee, Moon, Zap, PiggyBank, Pencil, Star, CalendarDays, BarChart3, Coins, AlertTriangle, Settings, Bell, Quote, Sparkles, ArrowDownToLine, Lightbulb, Apple, Beef, Wheat, Droplet, ShoppingCart, Store, Carrot, Utensils, History as HistoryIcon, LayoutList, LayoutGrid } from "lucide-react";
 /* ───────────────────────── storage (persists across sessions) ───────────────────────── */
 const mem = new Map();
 const store = {
@@ -194,7 +194,7 @@ const SEED_SUPPS = [
     { id: "s_mag", name: "Magnez (glicynian)", dose: "400 mg", when: "Wieczór" },
     { id: "s_ashwa", name: "Ashwagandha KSM-66", dose: "600 mg", when: "Wieczór" },
 ];
-const SYNC_KEYS = ["mp_profile_v1", "mp_habits_v1", "mp_supps_v1", "mp_daily_v4", "mp_tasks_v1", "mp_finance_v1", "mp_events_v1", "mp_diet_v1", "mp_shopping_v1", "mp_saas_v1", "mp_measures_v1", "mp_books_v1", "mp_prs_v1", "mp_review_v1", "mp_medi_v1", "mp_voice_v1", "mp_blood_v1", "mp_charisma_v1", "mp_journal_v1", "mp_bizplan_v1", "mp_trades_v1", "mp_rest_v1", "mp_gate_v1", "mp_fav_v1", "mp_hub_v1", "mp_alarms_v1", "mp_goal_v1", "mp_dgrep_v1", "mp_selfrep_v1"];
+const SYNC_KEYS = ["mp_profile_v1", "mp_habits_v1", "mp_supps_v1", "mp_daily_v4", "mp_tasks_v1", "mp_finance_v1", "mp_events_v1", "mp_diet_v1", "mp_shopping_v1", "mp_saas_v1", "mp_measures_v1", "mp_books_v1", "mp_prs_v1", "mp_review_v1", "mp_medi_v1", "mp_voice_v1", "mp_blood_v1", "mp_charisma_v1", "mp_journal_v1", "mp_bizplan_v1", "mp_trades_v1", "mp_rest_v1", "mp_gate_v1", "mp_fav_v1", "mp_hub_v1", "mp_alarms_v1", "mp_goal_v1", "mp_dgrep_v1", "mp_selfrep_v1", "mp_life_v1", "mp_jarvis_v1"];
 const SB_DEFAULT = { url: "https://rizfgnnlfdfigfyyrgon.supabase.co", key: "sb_publishable__iRIS60Qm_T3ncPD9ysKqA_7j70abEf" };
 const sbNormUrl = (u) => {
   u = String(u || "").trim().replace(/^["']|["']$/g, "");
@@ -969,7 +969,7 @@ function Bar({ pct, color = "var(--green)", h = 8, bg = "rgba(255,255,255,.07)" 
 }
 function Card({ children, style, onClick, pad = 16 }) {
     return (React.createElement("div", { onClick: onClick, style: {
-            background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 22,
+            background: "linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.015)), var(--surface)", border: "1px solid var(--line)", borderRadius: 20,
             padding: pad, boxShadow: "var(--shadow)",
             ...style,
         } }, children));
@@ -1004,9 +1004,8 @@ const inputStyle = {
 };
 const btnPrimary = {
     width: "100%", padding: "14px", borderRadius: 14, border: "none", cursor: "pointer",
-    background: "linear-gradient(135deg, var(--green), #15a34a)", color: "#04130a", fontWeight: 800,
-    fontSize: 15.5, fontFamily: "var(--display)", letterSpacing: "-.01em", marginTop: 6,
-    boxShadow: "0 8px 20px -8px var(--green-glow)",
+    background: "var(--jv)", color: "#04111C", fontWeight: 600,
+    fontSize: 15, fontFamily: "var(--display)", letterSpacing: "-.01em", marginTop: 6, minHeight: 46,
 };
 const label = { fontSize: 12.5, color: "var(--muted)", fontWeight: 600, margin: "12px 0 6px", display: "block", letterSpacing: ".01em" };
 const sectionTitle = { fontFamily: "var(--display)", fontSize: 13, fontWeight: 700, color: "var(--muted)", textTransform: "uppercase", letterSpacing: ".08em", margin: "22px 4px 12px" };
@@ -1225,7 +1224,7 @@ function Resilience({ askDG }) {
         ["Post-mortem, nie rumination", "Max 5 min analizy: co poszło źle → co zmienić → koniec. Potem świadomie zamknij temat."],
         ["Reframe faktem", "Nie „będzie dobrze\", tylko: próba się nie udała → co z tego wynika → następny krok."],
     ];
-    return (React.createElement("div", null, React.createElement(DevHeader, { icon: Sparkles, tint: "var(--gold)", kicker: "Kontrola umysłu", title: "Reset g\u0142owy" }), React.createElement(Card, { style: { marginTop: 14 } }, React.createElement("div", { style: { fontFamily: "var(--display)", fontWeight: 700, fontSize: 15, marginBottom: 4 } }, "Coś poszło nie tak? Przekształć to."), React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", lineHeight: 1.5, marginBottom: 10 } }, "Wpisz negatywną myśl albo sytuację. Druga Głowa nazwie ją, oddzieli fakty i da jeden konkretny krok. Zero wymówek."), React.createElement("textarea", { value: thought, onChange: (e) => setThought(e.target.value), placeholder: "np. „Klient nie odpisał — pewnie SkupOS jest do niczego i nikt tego nie kupi\"", rows: 3, style: { ...inputStyle, width: "100%", resize: "vertical", fontFamily: "inherit", lineHeight: 1.5 } }), React.createElement("button", { onClick: reframe, disabled: loading, style: { ...btnPrimary, marginTop: 10, opacity: loading ? 0.6 : 1 } }, loading ? "Przetwarzam…" : "🧠 Reset głowy"), out && React.createElement("div", { style: { marginTop: 12, padding: "13px 15px", borderRadius: 12, background: "rgba(245,181,61,.08)", border: "1px solid rgba(245,181,61,.25)", fontSize: 13.5, lineHeight: 1.6, whiteSpace: "pre-wrap" } }, out)), React.createElement("div", { style: sectionTitle }, "Techniki na gorąco"), React.createElement(Card, null, TECHS.map((t, i) => React.createElement("div", { key: i, style: { padding: "10px 0", borderTop: i ? "1px solid var(--line)" : "none" } }, React.createElement("div", { style: { fontSize: 13.5, fontWeight: 700, color: "var(--gold2)" } }, t[0]), React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", lineHeight: 1.5, marginTop: 2 } }, t[1])))), React.createElement("div", { style: sectionTitle }, "Log wieczorny"), React.createElement(Card, null, React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", marginBottom: 10, lineHeight: 1.5 } }, "3 rzeczy, które poszły dobrze + 1 lekcja z tego, co poszło źle. Trenuje mózg do szukania progresu zamiast katastrofy."), wins.map((w, i) => React.createElement("input", { key: i, value: w, onChange: (e) => setWins((s) => s.map((x, j) => (j === i ? e.target.value : x))), placeholder: `Dobra rzecz #${i + 1}`, style: { ...inputStyle, width: "100%", marginBottom: 7 } })), React.createElement("input", { value: lesson, onChange: (e) => setLesson(e.target.value), placeholder: "Jedna lekcja na jutro", style: { ...inputStyle, width: "100%", marginBottom: 10, borderColor: "rgba(245,181,61,.35)" } }), React.createElement("button", { onClick: saveLog, style: { ...btnPrimary, marginTop: 0 } }, "Zapisz log dnia"), logs.length > 0 && React.createElement("div", { style: { marginTop: 12 } }, logs.slice(0, 5).map((l) => React.createElement("div", { key: l.id, style: { padding: "9px 0", borderTop: "1px solid var(--line)", fontSize: 12.5 } }, React.createElement("div", { style: { color: "var(--muted)", fontWeight: 700, marginBottom: 3 } }, l.date.slice(5)), l.wins.map((w, j) => React.createElement("div", { key: j, style: { color: "var(--green2)" } }, "✓ ", w)), l.lesson && React.createElement("div", { style: { color: "var(--gold2)", marginTop: 2 } }, "→ ", l.lesson))))), hist.length > 0 && React.createElement("div", null, React.createElement("div", { style: sectionTitle }, "Historia resetów"), React.createElement(Card, null, hist.slice(0, 6).map((h, i) => React.createElement("div", { key: h.id, style: { padding: "10px 0", borderTop: i ? "1px solid var(--line)" : "none" } }, React.createElement("div", { style: { fontSize: 12, color: "var(--muted)", fontStyle: "italic", marginBottom: 4 } }, "„", h.thought, "\""), React.createElement("div", { style: { fontSize: 12.5, color: "var(--text)", lineHeight: 1.5, whiteSpace: "pre-wrap" } }, h.reframe)))))));
+    return (React.createElement("div", null, React.createElement(DevHeader, { icon: Sparkles, tint: "var(--gold)", kicker: "Kontrola umysłu", title: "Reset g\u0142owy" }), React.createElement(Card, { style: { marginTop: 14 } }, React.createElement("div", { style: { fontFamily: "var(--display)", fontWeight: 700, fontSize: 15, marginBottom: 4 } }, "Coś poszło nie tak? Przekształć to."), React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", lineHeight: 1.5, marginBottom: 10 } }, "Wpisz negatywną myśl albo sytuację. JARVIS nazwie ją, oddzieli fakty i da jeden konkretny krok. Zero wymówek."), React.createElement("textarea", { value: thought, onChange: (e) => setThought(e.target.value), placeholder: "np. „Klient nie odpisał — pewnie SkupOS jest do niczego i nikt tego nie kupi\"", rows: 3, style: { ...inputStyle, width: "100%", resize: "vertical", fontFamily: "inherit", lineHeight: 1.5 } }), React.createElement("button", { onClick: reframe, disabled: loading, style: { ...btnPrimary, marginTop: 10, opacity: loading ? 0.6 : 1 } }, loading ? "Przetwarzam…" : "🧠 Reset głowy"), out && React.createElement("div", { style: { marginTop: 12, padding: "13px 15px", borderRadius: 12, background: "rgba(245,181,61,.08)", border: "1px solid rgba(245,181,61,.25)", fontSize: 13.5, lineHeight: 1.6, whiteSpace: "pre-wrap" } }, out)), React.createElement("div", { style: sectionTitle }, "Techniki na gorąco"), React.createElement(Card, null, TECHS.map((t, i) => React.createElement("div", { key: i, style: { padding: "10px 0", borderTop: i ? "1px solid var(--line)" : "none" } }, React.createElement("div", { style: { fontSize: 13.5, fontWeight: 700, color: "var(--gold2)" } }, t[0]), React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", lineHeight: 1.5, marginTop: 2 } }, t[1])))), React.createElement("div", { style: sectionTitle }, "Log wieczorny"), React.createElement(Card, null, React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", marginBottom: 10, lineHeight: 1.5 } }, "3 rzeczy, które poszły dobrze + 1 lekcja z tego, co poszło źle. Trenuje mózg do szukania progresu zamiast katastrofy."), wins.map((w, i) => React.createElement("input", { key: i, value: w, onChange: (e) => setWins((s) => s.map((x, j) => (j === i ? e.target.value : x))), placeholder: `Dobra rzecz #${i + 1}`, style: { ...inputStyle, width: "100%", marginBottom: 7 } })), React.createElement("input", { value: lesson, onChange: (e) => setLesson(e.target.value), placeholder: "Jedna lekcja na jutro", style: { ...inputStyle, width: "100%", marginBottom: 10, borderColor: "rgba(245,181,61,.35)" } }), React.createElement("button", { onClick: saveLog, style: { ...btnPrimary, marginTop: 0 } }, "Zapisz log dnia"), logs.length > 0 && React.createElement("div", { style: { marginTop: 12 } }, logs.slice(0, 5).map((l) => React.createElement("div", { key: l.id, style: { padding: "9px 0", borderTop: "1px solid var(--line)", fontSize: 12.5 } }, React.createElement("div", { style: { color: "var(--muted)", fontWeight: 700, marginBottom: 3 } }, l.date.slice(5)), l.wins.map((w, j) => React.createElement("div", { key: j, style: { color: "var(--green2)" } }, "✓ ", w)), l.lesson && React.createElement("div", { style: { color: "var(--gold2)", marginTop: 2 } }, "→ ", l.lesson))))), hist.length > 0 && React.createElement("div", null, React.createElement("div", { style: sectionTitle }, "Historia resetów"), React.createElement(Card, null, hist.slice(0, 6).map((h, i) => React.createElement("div", { key: h.id, style: { padding: "10px 0", borderTop: i ? "1px solid var(--line)" : "none" } }, React.createElement("div", { style: { fontSize: 12, color: "var(--muted)", fontStyle: "italic", marginBottom: 4 } }, "„", h.thought, "\""), React.createElement("div", { style: { fontSize: 12.5, color: "var(--text)", lineHeight: 1.5, whiteSpace: "pre-wrap" } }, h.reframe)))))));
 }
 
 
@@ -1302,7 +1301,7 @@ export default function App() {
         return () => clearTimeout(t);
     }, []);
     const [ready, setReady] = useState(false);
-    const [tab, setTab] = useState("home");
+    const [tab, setTab] = useState("jarvis");
     const [qaOpen, setQaOpen] = useState(false);
     const [repOpen, setRepOpen] = useState(false);
     const [kOpen, setKOpen] = useState(false);
@@ -1555,7 +1554,7 @@ export default function App() {
     useEffect(() => {
         if (!ready)
             return;
-        const map = { mp_profile_v1: setProfile, mp_habits_v1: setHabits, mp_supps_v1: setSupps, mp_daily_v4: setDaily, mp_tasks_v1: setTasks, mp_finance_v1: setFinance, mp_events_v1: setEvents, mp_diet_v1: (v) => setDiet({ ...SEED_DIET, ...v }), mp_shopping_v1: setShopping, mp_saas_v1: setSaasData, mp_measures_v1: setMeasures, mp_books_v1: setBooks, mp_prs_v1: setPrs, mp_review_v1: setWeekFocus, mp_medi_v1: setMedi, mp_voice_v1: setVoiceLog, mp_blood_v1: setBloodLog, mp_charisma_v1: setCharisma, mp_journal_v1: setJournal, mp_bizplan_v1: setBizplan, mp_trades_v1: (v) => setTrades({ ...SEED_TRADES, ...v }), mp_rest_v1: (v) => restStore.replace(v), mp_gate_v1: (v) => gateStore.replace(v), mp_fav_v1: (v) => favStore.replace(v), mp_goal_v1: (v) => goalStore.replace(v), mp_hub_v1: (v) => hubStore.replace(v), mp_alarms_v1: (v) => setAlarms(v), mp_dgrep_v1: (v) => repStore.replace(v), mp_selfrep_v1: (v) => selfStore.replace(v) };
+        const map = { mp_profile_v1: setProfile, mp_habits_v1: setHabits, mp_supps_v1: setSupps, mp_daily_v4: setDaily, mp_tasks_v1: setTasks, mp_finance_v1: setFinance, mp_events_v1: setEvents, mp_diet_v1: (v) => setDiet({ ...SEED_DIET, ...v }), mp_shopping_v1: setShopping, mp_saas_v1: setSaasData, mp_measures_v1: setMeasures, mp_books_v1: setBooks, mp_prs_v1: setPrs, mp_review_v1: setWeekFocus, mp_medi_v1: setMedi, mp_voice_v1: setVoiceLog, mp_blood_v1: setBloodLog, mp_charisma_v1: setCharisma, mp_journal_v1: setJournal, mp_bizplan_v1: setBizplan, mp_trades_v1: (v) => setTrades({ ...SEED_TRADES, ...v }), mp_rest_v1: (v) => restStore.replace(v), mp_gate_v1: (v) => gateStore.replace(v), mp_fav_v1: (v) => favStore.replace(v), mp_goal_v1: (v) => goalStore.replace(v), mp_hub_v1: (v) => hubStore.replace(v), mp_alarms_v1: (v) => setAlarms(v), mp_dgrep_v1: (v) => repStore.replace(v), mp_selfrep_v1: (v) => selfStore.replace(v), mp_life_v1: (v) => lifeStore.replace(v), mp_jarvis_v1: (v) => jarvisStore.replace(v) };
         // Wyścig (28.11.2026): pull czyta localStorage, a w tym czasie użytkownik odhacza serię — stan Reacta jest już nowszy niż to, co poszło do łączenia.
         // Dla danych klikanych na bieżąco łączymy zmianę z chmury z AKTUALNYM stanem ekranu (merge3), zamiast go nadpisywać.
         const LIVE = { mp_daily_v4: setDaily, mp_tasks_v1: setTasks, mp_habits_v1: setHabits, mp_supps_v1: setSupps };
@@ -1719,8 +1718,8 @@ export default function App() {
                 setDay((c) => ({ ...c, rem: { ...(c.rem || {}), save: true } }));
             }
             else if (due(rem.briefing) && !recRem.briefing) {
-                setToast({ icon: "sun", title: "Druga Głowa 🧠", msg: "Raport dnia czeka — wejdź i sprawdź, na czym dziś się skupić.", color: "var(--gold)" });
-                notify("Druga Głowa", "Raport dnia czeka — sprawdź, na czym się skupić.");
+                setToast({ icon: "sun", title: "JARVIS", msg: "Raport dnia czeka — wejdź i sprawdź, na czym dziś się skupić.", color: "var(--gold)" });
+                notify("JARVIS", "Raport dnia czeka — sprawdź, na czym się skupić.");
                 setDay((c) => ({ ...c, rem: { ...(c.rem || {}), briefing: true } }));
             }
         };
@@ -1747,6 +1746,8 @@ export default function App() {
             React.createElement("div", { key: tab, className: "mp-content", style: { animation: "fade .25s ease", padding: "0 16px" } },
                 !SECTION_TABS.includes(tab) && React.createElement(BackBar, { tab, setTab }),
                 React.createElement(SubTabs, { tab, setTab }),
+                tab === "jarvis" && React.createElement(JarvisBrief, { events, tasks, setTasks, daily, habits, finance, profile, setTab, setDayFor }),
+                tab === "historia" && React.createElement(Historia, { events, tasks, daily, habits, finance, profile }),
                 tab === "home" && React.createElement(Home, { profile, setProfile, habits, supps, day, daily, setDayFor, tasks, setTasks, events, setEvents, finance, setFinance, setToast, diet, toggleHabit, setTab, resetStats, journal, setJournal, setDay, view: "today" }),
                 tab === "plan" && React.createElement(Home, { profile, setProfile, habits, supps, day, daily, setDayFor, tasks, setTasks, events, setEvents, finance, setFinance, setToast, diet, toggleHabit, setTab, resetStats, journal, setJournal, setDay, view: "plan" }),
                 tab === "sleep" && React.createElement(SleepView, { daily, events, profile, setProfile, setDayFor, day }),
@@ -1757,8 +1758,12 @@ export default function App() {
                 tab === "diet" && React.createElement(Diet, { diet, setDiet, shopping, setShopping, day, setDay, profile, supps, finance, setFinance, setToast, daily, setDayFor }),
                 tab === "habits" && React.createElement(Habits, { habits, setHabits, supps, setSupps, day, toggleHabit, toggleSupp }),
                 tab === "money" && React.createElement(Money, { finance, setFinance, events, setTab, setToast, setShopping, daily, diet }),
-                tab === "testo" && React.createElement(Testo, null),
-                tab === "charisma" && React.createElement(Charisma, { charisma: charisma, setCharisma: setCharisma }),
+                tab === "testo" && React.createElement(ProgramScreen, { id: "testo" }, React.createElement(Testo, null)),
+                tab === "charisma" && React.createElement(ProgramScreen, { id: "charisma", oldTitle: "Wyzwanie dnia i dziennik rozmów" }, React.createElement(Charisma, { charisma: charisma, setCharisma: setCharisma })),
+                tab === "mindset" && React.createElement(ProgramScreen, { id: "mindset" }),
+                tab === "dieta" && React.createElement(ProgramScreen, { id: "dieta" }),
+                tab === "finanse" && React.createElement(ProgramScreen, { id: "finanse" }),
+                tab === "tradezasady" && React.createElement(ProgramScreen, { id: "tradezasady" }),
                 tab === "saas" && React.createElement(SaasDashboard, { saasData: saasData, setSaasData: setSaasData }),
                 tab === "books" && React.createElement(BookTracker, { books: books, setBooks: setBooks }),
                 tab === "ai" && (React.createElement(React.Fragment, null,
@@ -1769,10 +1774,10 @@ export default function App() {
                 tab === "alarms" && React.createElement(AlarmCenter, { profile, setProfile, alarmCfg: alarmCfg, defaultAlarms: defaultAlarms, saveAlarms: saveAlarms, notifPerm: typeof Notification !== "undefined" ? Notification.permission : "denied", askNotif: askNotif, events: events, setToast: setToast, fireAlarm: fireAlarm }),
                 tab === "devpath" && React.createElement(DevPath, { setTab: setTab }),
                 tab === "review" && React.createElement(WeeklyReview, { daily, habits, measures, finance, weekFocus, setWeekFocus, profile, events, tasks, diet, setDayFor }),
-                tab === "medytacja" && React.createElement(Meditation, { medi: medi, setMedi: setMedi }),
-                tab === "resilience" && React.createElement(Resilience, { askDG: askDG }),
+                tab === "medytacja" && React.createElement(ProgramScreen, { id: "medytacja", oldTitle: "Timer medytacji, oddech Wim Hofa" }, React.createElement(Meditation, { medi: medi, setMedi: setMedi })),
+                tab === "resilience" && React.createElement(ProgramScreen, { id: "resilience" }, React.createElement(Resilience, { askDG: askDG })),
                 tab === "glos" && React.createElement(VoicePosture, { voiceLog: voiceLog, setVoiceLog: setVoiceLog }),
-                tab === "looksmax" && React.createElement(Looksmax, null),
+                tab === "looksmax" && React.createElement(ProgramScreen, { id: "looksmax" }, React.createElement(Looksmax, null)),
                 tab === "bizplan" && React.createElement(BiznesPlan, { bizplan: bizplan, setBizplan: setBizplan }),
                 tab === "trade" && React.createElement(Trading, { trades, setTrades }),
                 tab === "brama" && React.createElement(ExitGate, { finance, setFinance, setToast }),
@@ -1839,7 +1844,7 @@ export default function App() {
                 const Ic = n.icon;
                 const on = curSec === n.id;
                 return React.createElement(React.Fragment, { key: n.id },
-                    idx === 2 && React.createElement("button", { className: "mp-fab", "aria-label": "Szybko dodaj", onClick: () => { buzz(8); setQaOpen(true); } }, React.createElement(Plus, { size: 26, strokeWidth: 2.2 }), React.createElement("span", null, "Dodaj")),
+                    idx === 4 && React.createElement("button", { className: "mp-fab", "aria-label": "Szybko dodaj", onClick: () => { buzz(8); setQaOpen(true); } }, React.createElement(Plus, { size: 26, strokeWidth: 2.2 }), React.createElement("span", null, "Dodaj")),
                     React.createElement("button", { className: "mp-navbtn" + (on ? " on" : ""), onClick: () => { buzz(5); setTab(n.tabs[0][0]); } },
                         React.createElement(Ic, { size: 20, strokeWidth: on ? 2 : 1.5 }),
                         React.createElement("span", null, n.label)));
@@ -1847,22 +1852,21 @@ export default function App() {
 }
 /* ═══════════════ REDESIGN v2 (30.11.2026): sekcje, Dziś (wynik dnia), Sen, szybkie dodawanie, Ctrl+K ═══════════════ */
 const SECTIONS = [
-  { id: "home", label: "Dziś", icon: Sun, tabs: [["home", "Dziś"], ["plan", "Plan dnia"], ["tasks", "Zadania"], ["cal", "Kalendarz"]] },
-  { id: "body", label: "Ciało", icon: Dumbbell, tabs: [["train", "Trening"], ["diet", "Żywienie"], ["sleep", "Sen"], ["health", "Wygląd i zdrowie"]] },
-  { id: "biz", label: "Kasa", icon: Wallet, tabs: [["cel", "SkupOS"], ["money", "Finanse"]] },
-  { id: "head", label: "Głowa", icon: Sparkles, tabs: [["habits", "Nawyki"], ["rozwoj", "Rozwój"]] },
+  { id: "jarvis", label: "JARVIS", icon: Zap, tabs: [["jarvis", "Odprawa"], ["ai", "Rozmowa"]] },
+  { id: "biznes", label: "Biznes", icon: Target, tabs: [["cel", "SkupOS"], ["saas", "Lejek i MRR"], ["bizplan", "BiznesPlan"], ["trade", "Trading"], ["tradezasady", "Zasady tradera"]] },
+  { id: "home", label: "Plan", icon: LayoutList, tabs: [["plan", "Plan dnia"], ["home", "Wynik dnia"], ["tasks", "Zadania"], ["cal", "Kalendarz"], ["habits", "Nawyki"], ["review", "Przegląd tygodnia"]] },
+  { id: "body", label: "Ciało", icon: Dumbbell, tabs: [["train", "Trening"], ["diet", "Żywienie"], ["dieta", "Zasady diety"], ["sleep", "Sen"], ["health", "Zdrowie i pomiary"], ["looksmax", "Wygląd"], ["testo", "Testosteron"]] },
+  { id: "kasa", label: "Kasa", icon: Wallet, tabs: [["money", "Finanse"], ["finanse", "Zasady pieniędzy"], ["brama", "Brama wyjścia"]] },
+  { id: "head", label: "Głowa", icon: Sparkles, tabs: [["mindset", "Mentalność"], ["charisma", "Charyzma"], ["glos", "Głos"], ["resilience", "Wytrzymałość"], ["medytacja", "Spokój i wizualizacja"], ["books", "Książki"], ["devpath", "Ścieżka"]] },
+  { id: "all", label: "Wszystko", icon: LayoutGrid, tabs: [["rozwoj", "Wszystkie sekcje"], ["historia", "Historia życia"], ["alarms", "Alarmy"], ["shifts", "Zmiany"]] },
 ];
-/* grupy: zakładka w menu → podzakładki (stare ekrany, dane bez zmian) */
-const TAB_GROUPS = {
-  health: [["health", "Zdrowie i pomiary"], ["looksmax", "Looksmax"], ["testo", "Testosteron"]],
-  cel: [["cel", "Sprzedaż"], ["saas", "Lejek i MRR"], ["bizplan", "BiznesPlan"]],
-  rozwoj: [["rozwoj", "Przegląd"], ["ai", "Druga Głowa"], ["books", "Książki"], ["devpath", "Ścieżka"], ["charisma", "Charyzma"], ["glos", "Głos"], ["resilience", "Odporność"], ["medytacja", "Medytacja"]],
-};
+/* jeden poziom zakładek — bez podgrup (03.12.2026) */
+const TAB_GROUPS = {};
 const groupOf = (tab) => Object.keys(TAB_GROUPS).find((g) => TAB_GROUPS[g].some(([id]) => id === tab)) || null;
 const SECTION_TABS = [...SECTIONS.flatMap((s) => s.tabs.map(([id]) => id)), ...Object.values(TAB_GROUPS).flatMap((g) => g.map(([id]) => id))];
 const sectionOf = (tab) => { const t = groupOf(tab) || tab; return (SECTIONS.find((s) => s.tabs.some(([id]) => id === t)) || SECTIONS[0]).id; };
 /* poza menu, dostępne przez Szukaj (Ctrl+K) */
-const EXTRA_TABS = [["shifts", "Zmiany (tydzień)"], ["alarms", "Alarmy"], ["review", "Przegląd tygodnia"], ["trade", "Trading"], ["brama", "Brama wyjścia"], ["aitools", "Narzędzia AI"]];
+const EXTRA_TABS = [["aitools", "Narzędzia AI"], ["resilience", "Reset głowy"]];
 const noEmoji = (s) => String(s || "").replace(/^[\s\p{Extended_Pictographic}️‍☀-➿]+/u, "").trim();
 const fmtLeft = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + " min" : ""}`.trim() : `${m} min`);
 function SubTabs({ tab, setTab }) {
@@ -1870,7 +1874,7 @@ function SubTabs({ tab, setTab }) {
   const head = g || tab;
   const sec = SECTIONS.find((s) => s.tabs.some(([id]) => id === head));
   if (!sec) return null;
-  const pilot = g === "cel" ? Math.ceil((Date.UTC(2026, 11, 22) - Date.now()) / 864e5) : null;
+  const pilot = sec.id === "biznes" ? Math.ceil((Date.UTC(2026, 11, 22) - Date.now()) / 864e5) : null;
   return React.createElement(React.Fragment, null,
     sec.tabs.length > 1 && React.createElement("div", { className: "mp-subtabs noscroll" }, sec.tabs.map(([id, l]) => React.createElement("button", { key: id, className: id === head ? "on" : "", onClick: () => { buzz(4); setTab(id); } }, l))),
     g && React.createElement("div", { className: "mp-subtabs mp-subtabs2 noscroll" }, TAB_GROUPS[g].map(([id, l]) => React.createElement("button", { key: id, className: id === tab ? "on" : "", onClick: () => { buzz(4); setTab(id); } }, l))),
@@ -2016,7 +2020,7 @@ function QuickAdd({ open, onClose, setTab, onReport }) {
     React.createElement("div", { className: "mp-qa-grid" },
       it(Utensils, "Posiłek", "makro i kalorie", () => setTab("diet"), "var(--food)"),
       it(Dumbbell, "Trening", "serie i rekordy", () => setTab("train"), "var(--train)"),
-      it(Pencil, "Notatka", "Druga Głowa", () => setTab("ai"), "var(--mind)"),
+      it(Pencil, "Notatka", "JARVIS", () => setTab("ai"), "var(--mind)"),
       it(Quote, "Raport dnia", "bez ściemy", () => onReport(), "var(--prize)")));
 }
 function CmdK({ open, onClose, setTab }) {
@@ -2904,7 +2908,7 @@ function Home({ profile, setProfile, habits, supps, day, daily, setDayFor, tasks
                 React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
                     React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10 } },
                         React.createElement("span", { style: { fontSize: 18 } }, "\uD83E\uDDE0"),
-                        React.createElement("div", { style: { fontSize: 14.5, fontWeight: 600 } }, "Raport dnia (Druga G\u0142owa)")),
+                        React.createElement("div", { style: { fontSize: 14.5, fontWeight: 600 } }, "Raport dnia (JARVIS)")),
                     React.createElement(Toggle, { on: rem.briefing.on, onChange: (v) => setRem("briefing", { on: v }) })),
                 rem.briefing.on && (React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10, marginTop: 12 } },
                     React.createElement("span", { style: { fontSize: 13, color: "var(--muted)" } }, "O godzinie"),
@@ -4325,7 +4329,7 @@ function Money({ finance, setFinance, events, setTab, setToast, setShopping, dai
             React.createElement("span", { style: { fontSize: 26 } }, "\uD83D\uDCB0"),
             React.createElement("div", { style: { flex: 1, minWidth: 0 } },
                 React.createElement("div", { style: { fontFamily: "var(--display)", fontWeight: 700, fontSize: 15 } }, "Doradca finansowy AI"),
-                React.createElement("div", { style: { fontSize: 12, color: "var(--muted)", marginTop: 1 } }, "Druga G\u0142owa zna Tw\u00F3j bud\u017Cet \u2014 pytaj o oszcz\u0119dzanie i inwestycje.")),
+                React.createElement("div", { style: { fontSize: 12, color: "var(--muted)", marginTop: 1 } }, "JARVIS zna Tw\u00F3j bud\u017Cet \u2014 pytaj o oszcz\u0119dzanie i inwestycje.")),
             React.createElement("span", { style: { color: "var(--faint)", fontSize: 18 } }, "\u2192")),
         React.createElement("div", { style: sectionTitle }, "Trend 6 miesi\u0119cy"),
         React.createElement(Card, null,
@@ -5853,7 +5857,7 @@ function Goal100({ finance, setFinance, setSaasData, setToast, setTab }) {
         }
       }, style: { display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderTop: "1px solid var(--line)", cursor: it.auto ? "default" : "pointer" } }, /* @__PURE__ */ React.createElement(CheckBox, { on: ok }), /* @__PURE__ */ React.createElement("span", { style: { flex: 1, fontSize: 13, color: ok ? "var(--muted)" : "var(--text)", textDecoration: ok ? "line-through" : "none" } }, it.t), it.auto && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 9.5, fontWeight: 800, color: "var(--blue)", border: "1px solid rgba(91,140,255,.4)", borderRadius: 6, padding: "2px 5px" } }, "AUTO"));
     }));
-  }), /* @__PURE__ */ React.createElement("div", { style: sectionTitle }, "Finanse \u2192 Brama"), /* @__PURE__ */ React.createElement(FreeFundsCard, { finance, setFinance, setToast, always: true }), /* @__PURE__ */ React.createElement("button", { onClick: () => setTab("brama"), style: { ...btnPrimary, marginTop: 10, background: "var(--surface2)", color: "var(--text)", border: "1px solid var(--line2)" } }, "\u{1F6AA} Otw\xF3rz Bram\u0119 wyj\u015Bcia"), /* @__PURE__ */ React.createElement("div", { style: sectionTitle }, "Raport Drugiej G\u0142owy"), /* @__PURE__ */ React.createElement(Card, { pad: 14 }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", lineHeight: 1.5 } }, "Codziennie o 20:00 Druga G\u0142owa analizuje dane z ca\u0142ej aplikacji i zostawia raport, kt\xF3ry wisi, dop\xF3ki nie klikniesz \u201EPrzeczytane\u201D.", lastRep ? ` Ostatni: ${lastRep}.` : ""), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 10 } }, /* @__PURE__ */ React.createElement("button", { onClick: () => repStore.gen && repStore.gen(true), style: { flex: 1, padding: "11px 6px", borderRadius: 12, border: "1px solid var(--line2)", background: "rgba(245,181,61,.13)", color: "var(--gold2)", fontWeight: 800, fontSize: 13, cursor: "pointer" } }, "\u{1F9E0} Raport teraz"), lastRep && /* @__PURE__ */ React.createElement("button", { onClick: () => {
+  }), /* @__PURE__ */ React.createElement("div", { style: sectionTitle }, "Finanse \u2192 Brama"), /* @__PURE__ */ React.createElement(FreeFundsCard, { finance, setFinance, setToast, always: true }), /* @__PURE__ */ React.createElement("button", { onClick: () => setTab("brama"), style: { ...btnPrimary, marginTop: 10, background: "var(--surface2)", color: "var(--text)", border: "1px solid var(--line2)" } }, "\u{1F6AA} Otw\xF3rz Bram\u0119 wyj\u015Bcia"), /* @__PURE__ */ React.createElement("div", { style: sectionTitle }, "Raport JARVIS-a"), /* @__PURE__ */ React.createElement(Card, { pad: 14 }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", lineHeight: 1.5 } }, "Codziennie o 20:00 JARVIS analizuje dane z ca\u0142ej aplikacji i zostawia raport, kt\xF3ry wisi, dop\xF3ki nie klikniesz \u201EPrzeczytane\u201D.", lastRep ? ` Ostatni: ${lastRep}.` : ""), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 10 } }, /* @__PURE__ */ React.createElement("button", { onClick: () => repStore.gen && repStore.gen(true), style: { flex: 1, padding: "11px 6px", borderRadius: 12, border: "1px solid var(--line2)", background: "rgba(245,181,61,.13)", color: "var(--gold2)", fontWeight: 800, fontSize: 13, cursor: "pointer" } }, "\u{1F9E0} Raport teraz"), lastRep && /* @__PURE__ */ React.createElement("button", { onClick: () => {
     repStore.set((r) => ({ ...r, [lastRep]: { ...r[lastRep], read: false } }));
   }, style: { flex: 1, padding: "11px 6px", borderRadius: 12, border: "1px solid var(--line2)", background: "var(--surface2)", color: "var(--text)", fontWeight: 700, fontSize: 13, cursor: "pointer" } }, "\u{1F4CB} Poka\u017C ostatni"))), /* @__PURE__ */ React.createElement("div", { style: { height: 20 } }), /* @__PURE__ */ React.createElement(Sheet, { open: cOpen, onClose: () => setCOpen(false), title: "Nowy klient SkupOS" }, /* @__PURE__ */ React.createElement("input", { value: cn, onChange: (e) => setCn(e.target.value), placeholder: "Nazwa skupu", style: { ...inp, marginBottom: 8 } }), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 } }, /* @__PURE__ */ React.createElement("input", { inputMode: "decimal", value: cp, onChange: (e) => setCp(e.target.value), placeholder: `Abonament z\u0142 (${g.price})`, style: inp }), /* @__PURE__ */ React.createElement("input", { inputMode: "decimal", value: cf, onChange: (e) => setCf(e.target.value), placeholder: `Wdro\u017Cenie z\u0142 (${g.fee})`, style: inp })), /* @__PURE__ */ React.createElement("button", { onClick: addClient, style: btnPrimary }, "Dodaj klienta")), /* @__PURE__ */ React.createElement(Sheet, { open: setOpen, onClose: () => setSetOpen(false), title: "Ustawienia celu" }, /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 } }, [["target", "Cel z\u0142/mies."], ["pln", "Kurs z\u0142 za 1 \u20AC"], ["price", "Domy\u015Blny abonament z\u0142"], ["fee", "Domy\u015Blne wdro\u017Cenie z\u0142"]].map(([k, l]) => /* @__PURE__ */ React.createElement("label", { key: k }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11.5, color: "var(--muted)", display: "block", marginBottom: 4 } }, l), /* @__PURE__ */ React.createElement("input", { inputMode: "decimal", value: g[k], onChange: (e) => goalStore.set({ [k]: e.target.value }), style: inp })))), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--faint)", marginTop: 10, lineHeight: 1.5 } }, "Trading liczony z zamkni\u0119tych trade'\xF3w w dzienniku \xD7 tw\xF3j podzia\u0142 i kurs $\u2192\u20AC z Bramy \xD7 kurs \u20AC\u2192z\u0142. Pensja z Mauser nie wlicza si\u0119 do celu, bo to nie jest przych\xF3d z biznesu.")));
 }
@@ -5996,7 +6000,7 @@ function DGReportHost({ S, setTab }) {
   const gen = async (force) => {
     if (busyRef.current) return;
     if (!localStorage.getItem("mp_ai_key")) {
-      if (force) alert("Najpierw wklej klucz API w Rozw\xF3j \u2192 Druga G\u0142owa \u2192 \u2699\uFE0F");
+      if (force) alert("Najpierw wklej klucz API w Rozw\xF3j \u2192 JARVIS \u2192 \u2699\uFE0F");
       return;
     }
     const k = todayKey();
@@ -6017,7 +6021,7 @@ function DGReportHost({ S, setTab }) {
     if (res.ok) {
       try {
         if (typeof Notification !== "undefined" && Notification.permission === "granted" && navigator.serviceWorker) {
-          navigator.serviceWorker.ready.then((sw) => sw.showNotification("\u{1F4CB} Raport Drugiej G\u0142owy", { body: res.text.replace(/[#*|]/g, "").slice(0, 140), tag: "dg-report", icon: "icon-192.png" }));
+          navigator.serviceWorker.ready.then((sw) => sw.showNotification("\u{1F4CB} Raport JARVIS-a", { body: res.text.replace(/[#*|]/g, "").slice(0, 140), tag: "dg-report", icon: "icon-192.png" }));
         }
       } catch (e) {
       }
@@ -6044,7 +6048,7 @@ function DGReportHost({ S, setTab }) {
     };
   }, []);
   const unread = Object.keys(rep).sort().reverse().find((k) => rep[k] && (rep[k].text || rep[k].err) && !rep[k].read);
-  if (busy && !unread) return /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", top: "max(12px, env(safe-area-inset-top))", left: "50%", transform: "translateX(-50%)", zIndex: 75, padding: "8px 14px", borderRadius: 99, background: "var(--surface2)", border: "1px solid var(--line2)", fontSize: 12.5, color: "var(--muted)" } }, "\u{1F9E0} Druga G\u0142owa pisze raport\u2026");
+  if (busy && !unread) return /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", top: "max(12px, env(safe-area-inset-top))", left: "50%", transform: "translateX(-50%)", zIndex: 75, padding: "8px 14px", borderRadius: 99, background: "var(--surface2)", border: "1px solid var(--line2)", fontSize: 12.5, color: "var(--muted)" } }, "\u{1F9E0} JARVIS pisze raport\u2026");
   if (!unread) return null;
   const r = rep[unread];
   const markRead = () => {
@@ -6060,8 +6064,8 @@ function DGReportHost({ S, setTab }) {
     markRead();
     setTab("ai");
   };
-  if (!open) return /* @__PURE__ */ React.createElement("div", { onClick: () => setOpen(true), className: "mp-repbar", style: { position: "fixed", top: "max(10px, env(safe-area-inset-top))", left: "50%", transform: "translateX(-50%)", zIndex: 75, width: "calc(100% - 28px)", maxWidth: 432, display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderRadius: 14, background: "var(--surface2)", border: "1px solid rgba(245,181,61,.55)", cursor: "pointer", boxShadow: "0 14px 34px -14px rgba(0,0,0,.8)" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "\u{1F4CB}"), /* @__PURE__ */ React.createElement("span", { style: { flex: 1, fontSize: 13, fontWeight: 700 } }, "Raport Drugiej G\u0142owy czeka \xB7 ", unread), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--gold2)", fontWeight: 800 } }, "Otw\xF3rz"));
-  return /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", inset: 0, zIndex: 90, background: "rgba(0,0,0,.55)", display: "flex", justifyContent: "center", animation: "fade .2s ease" } }, /* @__PURE__ */ React.createElement("div", { style: { width: "100%", maxWidth: 720, background: "var(--bg)", display: "flex", flexDirection: "column", height: "100%" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10, padding: "max(14px, env(safe-area-inset-top)) 16px 12px", borderBottom: "1px solid var(--line)" } }, /* @__PURE__ */ React.createElement("div", { style: { width: 34, height: 34, borderRadius: 10, background: "rgba(217,119,87,.16)", display: "grid", placeItems: "center", fontSize: 18 } }, "\u{1F9E0}"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "var(--display)", fontWeight: 800, fontSize: 16 } }, "Raport dnia"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--muted)" } }, "Druga G\u0142owa \xB7 ", unread, " \xB7 ", r.ts ? new Date(r.ts).toTimeString().slice(0, 5) : "")), /* @__PURE__ */ React.createElement("button", { onClick: () => setOpen(false), style: iconBtn, "aria-label": "Zwi\u0144" }, "\u25BE")), /* @__PURE__ */ React.createElement("div", { className: "dg-text", style: { flex: 1, overflowY: "auto", padding: "8px 18px 20px" } }, r.text ? /* @__PURE__ */ React.createElement(MD, { text: r.text }) : /* @__PURE__ */ React.createElement("div", { style: { color: "var(--red)", fontSize: 13.5, marginTop: 14 } }, "Nie uda\u0142o si\u0119 zrobi\u0107 raportu: ", r.err)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, padding: "12px 16px max(14px, env(safe-area-inset-bottom))", borderTop: "1px solid var(--line)" } }, r.text && /* @__PURE__ */ React.createElement("button", { onClick: reply, style: { flex: 1, padding: "13px 8px", borderRadius: 13, border: "1px solid var(--line2)", background: "var(--surface2)", color: "var(--text)", fontWeight: 700, fontSize: 13.5, cursor: "pointer" } }, "\u{1F4AC} Odpowiedz"), !r.text && /* @__PURE__ */ React.createElement("button", { onClick: () => gen(true), style: { flex: 1, padding: "13px 8px", borderRadius: 13, border: "1px solid var(--line2)", background: "var(--surface2)", color: "var(--text)", fontWeight: 700, fontSize: 13.5, cursor: "pointer" } }, "\u21BB Pon\xF3w"), /* @__PURE__ */ React.createElement("button", { onClick: markRead, style: { flex: 1.4, padding: "13px 8px", borderRadius: 13, border: "none", background: "var(--gold)", color: "#1a1200", fontWeight: 800, fontSize: 14, cursor: "pointer" } }, "\u2713 Przeczytane"))));
+  if (!open) return /* @__PURE__ */ React.createElement("div", { onClick: () => setOpen(true), className: "mp-repbar", style: { position: "fixed", top: "max(10px, env(safe-area-inset-top))", left: "50%", transform: "translateX(-50%)", zIndex: 75, width: "calc(100% - 28px)", maxWidth: 432, display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderRadius: 14, background: "var(--surface2)", border: "1px solid rgba(245,181,61,.55)", cursor: "pointer", boxShadow: "0 14px 34px -14px rgba(0,0,0,.8)" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "\u{1F4CB}"), /* @__PURE__ */ React.createElement("span", { style: { flex: 1, fontSize: 13, fontWeight: 700 } }, "Raport JARVIS-a czeka \xB7 ", unread), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--gold2)", fontWeight: 800 } }, "Otw\xF3rz"));
+  return /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", inset: 0, zIndex: 90, background: "rgba(0,0,0,.55)", display: "flex", justifyContent: "center", animation: "fade .2s ease" } }, /* @__PURE__ */ React.createElement("div", { style: { width: "100%", maxWidth: 720, background: "var(--bg)", display: "flex", flexDirection: "column", height: "100%" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10, padding: "max(14px, env(safe-area-inset-top)) 16px 12px", borderBottom: "1px solid var(--line)" } }, /* @__PURE__ */ React.createElement("div", { style: { width: 34, height: 34, borderRadius: 10, background: "rgba(217,119,87,.16)", display: "grid", placeItems: "center", fontSize: 18 } }, "\u{1F9E0}"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "var(--display)", fontWeight: 800, fontSize: 16 } }, "Raport dnia"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--muted)" } }, "JARVIS \xB7 ", unread, " \xB7 ", r.ts ? new Date(r.ts).toTimeString().slice(0, 5) : "")), /* @__PURE__ */ React.createElement("button", { onClick: () => setOpen(false), style: iconBtn, "aria-label": "Zwi\u0144" }, "\u25BE")), /* @__PURE__ */ React.createElement("div", { className: "dg-text", style: { flex: 1, overflowY: "auto", padding: "8px 18px 20px" } }, r.text ? /* @__PURE__ */ React.createElement(MD, { text: r.text }) : /* @__PURE__ */ React.createElement("div", { style: { color: "var(--red)", fontSize: 13.5, marginTop: 14 } }, "Nie uda\u0142o si\u0119 zrobi\u0107 raportu: ", r.err)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, padding: "12px 16px max(14px, env(safe-area-inset-bottom))", borderTop: "1px solid var(--line)" } }, r.text && /* @__PURE__ */ React.createElement("button", { onClick: reply, style: { flex: 1, padding: "13px 8px", borderRadius: 13, border: "1px solid var(--line2)", background: "var(--surface2)", color: "var(--text)", fontWeight: 700, fontSize: 13.5, cursor: "pointer" } }, "\u{1F4AC} Odpowiedz"), !r.text && /* @__PURE__ */ React.createElement("button", { onClick: () => gen(true), style: { flex: 1, padding: "13px 8px", borderRadius: 13, border: "1px solid var(--line2)", background: "var(--surface2)", color: "var(--text)", fontWeight: 700, fontSize: 13.5, cursor: "pointer" } }, "\u21BB Pon\xF3w"), /* @__PURE__ */ React.createElement("button", { onClick: markRead, style: { flex: 1.4, padding: "13px 8px", borderRadius: 13, border: "none", background: "var(--gold)", color: "#1a1200", fontWeight: 800, fontSize: 14, cursor: "pointer" } }, "\u2713 Przeczytane"))));
 }
 function DGChatView({ msgs, loading, endRef, input, setInput, send, hasKey, onClear }) {
   const taRef = useRef(null);
@@ -6077,7 +6081,7 @@ function DGChatView({ msgs, loading, endRef, input, setInput, send, hasKey, onCl
       e.preventDefault();
       send();
     }
-  }, placeholder: "Napisz do Drugiej G\u0142owy\u2026", style: { flex: 1, resize: "none", border: "none", outline: "none", background: "transparent", color: "var(--text)", fontSize: 15, lineHeight: 1.45, fontFamily: "var(--body)", padding: "6px 0", maxHeight: 160 } }), /* @__PURE__ */ React.createElement("button", { onClick: () => send(), disabled: loading || !input.trim(), "aria-label": "Wy\u015Blij", style: { width: 36, height: 36, borderRadius: 11, border: "none", background: input.trim() && !loading ? "#d97757" : "var(--surface2)", color: input.trim() && !loading ? "#fff" : "var(--faint)", fontSize: 18, fontWeight: 800, cursor: "pointer", flexShrink: 0 } }, "\u2191"))));
+  }, placeholder: "Napisz do JARVIS-a\u2026", style: { flex: 1, resize: "none", border: "none", outline: "none", background: "transparent", color: "var(--text)", fontSize: 15, lineHeight: 1.45, fontFamily: "var(--body)", padding: "6px 0", maxHeight: 160 } }), /* @__PURE__ */ React.createElement("button", { onClick: () => send(), disabled: loading || !input.trim(), "aria-label": "Wy\u015Blij", style: { width: 36, height: 36, borderRadius: 11, border: "none", background: input.trim() && !loading ? "#d97757" : "var(--surface2)", color: input.trim() && !loading ? "#fff" : "var(--faint)", fontSize: 18, fontWeight: 800, cursor: "pointer", flexShrink: 0 } }, "\u2191"))));
 }
 function GoalMini({ setTab }) {
   const g = useGoal();
@@ -6223,14 +6227,14 @@ function DevHub({ setTab, profile, daily, habits, measures, medi, voiceLog, book
     }, style: { position: "absolute", top: 6, right: 6, background: "none", border: "none", cursor: "pointer", padding: 4, color: on ? "var(--gold2)" : "var(--faint)", fontSize: 14, lineHeight: 1 } }, on ? "\u2605" : "\u2606"));
   };
   const grid = { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 9 };
-  return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("header", { style: { paddingTop: 26 } }, /* @__PURE__ */ React.createElement("h1", { style: { margin: 0, fontFamily: "var(--display)", fontSize: 28, fontWeight: 800, letterSpacing: "-.03em" } }, "Rozw\xF3j"), /* @__PURE__ */ React.createElement("div", { style: { color: "var(--muted)", fontSize: 13, marginTop: 2 } }, "Przypnij \u2605 to, z czego korzystasz najcz\u0119\u015Bciej")), /* @__PURE__ */ React.createElement("input", { value: q, onChange: (e) => setQ(e.target.value), placeholder: "\u{1F50D}  Szukaj: np. medytacja, biznes, sen\u2026", style: { ...inputStyle, width: "100%", marginTop: 16 } }), !nq && /* @__PURE__ */ React.createElement("button", { onClick: () => go("ai"), style: { width: "100%", marginTop: 12, background: "linear-gradient(135deg, rgba(245,181,61,.16), rgba(91,140,255,.13))", border: "1px solid var(--line2)", borderRadius: 18, padding: 15, textAlign: "left", cursor: "pointer", color: "var(--text)", display: "flex", alignItems: "center", gap: 13 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 28 } }, "\u{1F9E0}"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "var(--display)", fontWeight: 700, fontSize: 16 } }, "Druga G\u0142owa"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--muted)", marginTop: 1 } }, "Zna Twoje dane: diet\u0119, trening, trading, finanse")), /* @__PURE__ */ React.createElement("span", { style: { color: "var(--faint)", fontSize: 18 } }, "\u2192")), !nq && !hubStore.v.own && favItems.length > 0 && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: sectionTitle }, "\u2605 Przypi\u0119te"), /* @__PURE__ */ React.createElement("div", { style: grid }, favItems.map((i) => /* @__PURE__ */ React.createElement(Tile, { key: i.t, i })))), !nq && React.createElement(HubOrder, { all, Tile, go }), (!nq && hubStore.v.own ? [] : SECTIONS).map((s) => {
+  return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("header", { style: { paddingTop: 26 } }, /* @__PURE__ */ React.createElement("h1", { style: { margin: 0, fontFamily: "var(--display)", fontSize: 28, fontWeight: 800, letterSpacing: "-.03em" } }, "Rozw\xF3j"), /* @__PURE__ */ React.createElement("div", { style: { color: "var(--muted)", fontSize: 13, marginTop: 2 } }, "Przypnij \u2605 to, z czego korzystasz najcz\u0119\u015Bciej")), /* @__PURE__ */ React.createElement("input", { value: q, onChange: (e) => setQ(e.target.value), placeholder: "\u{1F50D}  Szukaj: np. medytacja, biznes, sen\u2026", style: { ...inputStyle, width: "100%", marginTop: 16 } }), !nq && /* @__PURE__ */ React.createElement("button", { onClick: () => go("ai"), style: { width: "100%", marginTop: 12, background: "linear-gradient(135deg, rgba(245,181,61,.16), rgba(91,140,255,.13))", border: "1px solid var(--line2)", borderRadius: 18, padding: 15, textAlign: "left", cursor: "pointer", color: "var(--text)", display: "flex", alignItems: "center", gap: 13 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 28 } }, "\u{1F9E0}"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "var(--display)", fontWeight: 700, fontSize: 16 } }, "JARVIS"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--muted)", marginTop: 1 } }, "Zna Twoje dane: diet\u0119, trening, trading, finanse")), /* @__PURE__ */ React.createElement("span", { style: { color: "var(--faint)", fontSize: 18 } }, "\u2192")), !nq && !hubStore.v.own && favItems.length > 0 && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: sectionTitle }, "\u2605 Przypi\u0119te"), /* @__PURE__ */ React.createElement("div", { style: grid }, favItems.map((i) => /* @__PURE__ */ React.createElement(Tile, { key: i.t, i })))), !nq && React.createElement(HubOrder, { all, Tile, go }), (!nq && hubStore.v.own ? [] : SECTIONS).map((s) => {
     const items = s.items.filter(match);
     if (!items.length) return null;
     return /* @__PURE__ */ React.createElement("div", { key: s.title }, /* @__PURE__ */ React.createElement("div", { style: sectionTitle }, s.title), /* @__PURE__ */ React.createElement("div", { style: grid }, items.map((i) => /* @__PURE__ */ React.createElement(Tile, { key: i.t, i }))));
   }), nq && !all.some(match) && /* @__PURE__ */ React.createElement(Card, { style: { marginTop: 16, textAlign: "center", color: "var(--muted)" } }, "Nic nie znaleziono dla \u201E", q, "\u201D"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--faint)", textAlign: "center", margin: "16px 0 8px" } }, "Trening, Dieta, Nawyki, Finanse i Trading masz na dolnym pasku."));
 }
 function BackBar({ tab, setTab }) {
-  const name = HUB_NAMES[tab] || (tab === "ai" ? "Druga G\u0142owa" : "");
+  const name = HUB_NAMES[tab] || (tab === "ai" ? "JARVIS" : "");
   return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, paddingTop: 14, marginBottom: -12 } }, /* @__PURE__ */ React.createElement("button", { onClick: () => {
     buzz(5);
     setTab("rozwoj");
@@ -8181,7 +8185,7 @@ function HealthTracker({ day, setDay, daily, profile, setProfile, events, setEve
                     React.createElement("div", { style: { fontFamily: "var(--display)", fontWeight: 800, fontSize: 15, color: "var(--gold)", flexShrink: 0 } }, r.value),
                     React.createElement("button", { onClick: () => setBloodLog((p) => (p || []).filter((x) => x.id !== r.id)), style: { background: "none", border: "none", cursor: "pointer", color: "var(--faint)", padding: 4, flexShrink: 0 } },
                         React.createElement(Trash2, { size: 14 }))))),
-                (!bloodLog || !bloodLog.length) && React.createElement("div", { style: { fontSize: 12, color: "var(--muted)", marginTop: 8, lineHeight: 1.5 } }, "Zapisuj wyniki, \u017Ceby widzie\u0107 trend \u2014 Druga G\u0142owa te\u017C je wtedy zna.")),
+                (!bloodLog || !bloodLog.length) && React.createElement("div", { style: { fontSize: 12, color: "var(--muted)", marginTop: 8, lineHeight: 1.5 } }, "Zapisuj wyniki, \u017Ceby widzie\u0107 trend \u2014 JARVIS te\u017C je wtedy zna.")),
             React.createElement(Sheet, { open: bOpen, onClose: () => setBOpen(false), title: "Nowy wynik badania" },
                 React.createElement("label", { style: label }, "Badanie"),
                 React.createElement("select", { value: bTest, onChange: (e) => setBTest(e.target.value), style: { ...inputStyle, marginBottom: 10 } }, BLOOD_TESTS.map((t) => React.createElement("option", { key: t.id, value: t.name }, t.name))),
@@ -8201,7 +8205,7 @@ function HealthTracker({ day, setDay, daily, profile, setProfile, events, setEve
 /* ───────────────────────── TESTOSTERON & CHARYZMA (sekcje rozwoju) ───────────────────────── */
 function Fold({ icon: Ic, tint, title, sub, openInit, children }) {
     const [o, setO] = useState(!!openInit);
-    return (React.createElement("div", { style: { background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 16, marginBottom: 11, overflow: "hidden" } },
+    return (React.createElement("div", { style: { background: "linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.015)), var(--surface)", border: "1px solid var(--line)", borderRadius: 18, marginBottom: 11, overflow: "hidden" } },
         React.createElement("button", { onClick: () => setO(!o), style: { width: "100%", background: "none", border: "none", cursor: "pointer", color: "var(--text)", textAlign: "left", padding: 15, display: "flex", alignItems: "center", gap: 12 } },
             Ic && React.createElement("span", { style: { width: 38, height: 38, borderRadius: 11, background: "var(--surface2)", display: "grid", placeItems: "center", flexShrink: 0 } },
                 React.createElement(Ic, { size: 19, color: tint || "var(--green2)" })),
@@ -8226,12 +8230,9 @@ function Bullets({ items, tint }) {
     })));
 }
 function DevHeader({ icon: Ic, tint, kicker, title }) {
-    return (React.createElement("div", { style: { paddingTop: 18, marginBottom: 6 } },
-        React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 } },
-            React.createElement(Ic, { size: 14, color: tint }),
-            " ",
-            kicker),
-        React.createElement("h1", { style: { margin: "3px 0 0", fontFamily: "var(--display)", fontSize: 27, fontWeight: 800, letterSpacing: "-.01em" } }, title)));
+    return React.createElement("div", { className: "jv-head", style: { paddingTop: 14, marginBottom: 10 } },
+        React.createElement("div", { className: "jv-kick" }, React.createElement("span", { className: "jv-dot" }), kicker),
+        React.createElement("h1", null, title));
 }
 function Testo() {
     return (React.createElement("div", null,
@@ -8511,6 +8512,76 @@ const CSS = `
 .mp-root input:focus,.mp-root textarea:focus,.mp-root select:focus{border-color:var(--gold)!important;}
 .mp-root .grain{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.02;mix-blend-mode:overlay;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+.mp-root{--jv:#7CC4FF; --jv2:#A9D8FF; --jv-glow:rgba(124,196,255,.22);}
+.jv{padding-bottom:12px;}
+.jv-head{padding-top:26px;}
+.jv-kick{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--jv2);}
+.jv-dot{width:7px;height:7px;border-radius:50%;background:var(--jv);box-shadow:0 0 0 4px var(--jv-glow);animation:pulse 2.4s ease infinite;}
+.jv-head h1{margin:8px 0 0;font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1.15;}
+.jv-sub{color:var(--muted);font-size:13.5px;margin-top:4px;}
+.jv-card{margin-top:14px;padding:16px;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.015));border:1px solid var(--line);box-shadow:var(--shadow);animation:fade .22s ease;}
+.jv-verdict{display:flex;align-items:center;gap:16px;}
+.jv-big{font-size:56px;font-weight:700;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums;}
+.jv-big small{font-size:.42em;margin-left:2px;opacity:.8;}
+.jv-vt{font-size:17px;font-weight:600;}
+.jv-vs{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.45;}
+.jv-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;}
+.jv-kpi{text-align:left;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;min-height:44px;min-width:0;}
+.jv-kpi .l{font-size:11px;color:var(--muted);font-weight:500;}
+.jv-kpi .v{font-size:20px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.jv-kpi .s{font-size:10.5px;color:var(--faint);margin-top:1px;}
+.jv-ct{font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+.jv-act{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 0;background:none;border:0;border-top:1px solid var(--line);color:var(--text);text-align:left;cursor:pointer;}
+.jv-act:first-of-type{border-top:0;}
+.jv-chk{flex:none;width:22px;height:22px;border-radius:7px;border:1.5px solid var(--line2);}
+.jv-chk.late{border-color:var(--amber);}
+.jv-act:active .jv-chk{background:var(--green);border-color:var(--green);}
+.jv-at{flex:1;font-size:14.5px;font-weight:500;min-width:0;}
+.jv-as{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums;}
+.jv-as.late{color:var(--amber);}
+.jv-empty,.jv-hint{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:4px;}
+.jv-row{display:flex;gap:8px;margin-top:12px;}
+.jv-btn{flex:1;min-height:46px;padding:0 12px;border-radius:14px;border:0;background:var(--jv);color:#04111C;font-size:14px;font-weight:600;cursor:pointer;}
+.jv-btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line2);}
+.jv-btn:disabled{opacity:.6;}
+.jv-mentor .jv-mt{font-size:16px;font-weight:600;}
+.jv-mt{font-size:15px;font-weight:600;}
+.jv-md{font-size:13.5px;color:var(--muted);line-height:1.55;margin-top:4px;}
+.jv-ai{font-size:14px;line-height:1.55;}
+.jv-err{font-size:12.5px;color:var(--amber);margin-top:8px;}
+.jv-link{background:none;border:0;color:var(--jv2);font-size:13px;font-weight:600;cursor:pointer;padding:10px 0 0;min-height:36px;}
+.jv-ct .jv-link{padding:0;min-height:0;text-transform:none;letter-spacing:0;font-size:12.5px;}
+.jv-lbl{display:block;font-size:12px;color:var(--muted);margin:14px 0 6px;}
+.jv-vis{text-align:center;padding:8px 4px 4px;}
+.jv-vis-dots{display:flex;gap:6px;justify-content:center;}
+.jv-vis-dots span{width:22px;height:3px;border-radius:2px;background:var(--line2);transition:background .2s ease;}
+.jv-vis-dots span.on{background:var(--jv);}
+.jv-vis-n{font-size:12px;color:var(--faint);margin-top:16px;}
+.jv-vis-t{font-size:22px;font-weight:700;margin-top:6px;letter-spacing:-.02em;}
+.jv-vis-d{font-size:15px;color:var(--muted);line-height:1.6;margin-top:10px;min-height:96px;}
+.jv-ms{display:flex;flex-direction:column;}
+.jv-msi{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);}
+.jv-msi:first-child{border-top:0;}
+.jv-msi.future .jv-msd{color:var(--jv2);}
+.jv-msd{flex:none;width:72px;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums;}
+.jv-mst{flex:1;font-size:14px;font-weight:500;min-width:0;}
+.jv-mst em{display:block;font-style:normal;font-size:11px;color:var(--faint);font-weight:400;}
+.jv-x{background:none;border:0;color:var(--faint);font-size:20px;cursor:pointer;width:44px;height:44px;}
+.jv-ch{padding:10px 0;border-top:1px solid var(--line);}
+.jv-days{margin-top:6px;}
+.jv-day{padding:12px 0;border-top:1px solid var(--line);}
+.jv-dayh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.jv-badge{flex:none;min-width:38px;height:26px;padding:0 6px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--surface2);color:var(--muted);font-variant-numeric:tabular-nums;}
+.jv-badge.won{background:rgba(16,185,129,.16);color:var(--green2);}
+.jv-dayk{flex:1;font-size:13.5px;font-weight:500;min-width:0;}
+.jv-dayk::first-letter{text-transform:uppercase;}
+.jv-tag{font-size:11px;color:var(--train);}
+.jv-ph{font-size:12px;color:var(--faint);cursor:pointer;padding:8px 0 8px 8px;}
+.jv-q{font-size:14px;font-style:italic;margin-top:6px;}
+.jv-photos{display:flex;gap:6px;margin-top:8px;overflow-x:auto;}
+.jv-photos img{height:92px;border-radius:10px;}
+@media (prefers-reduced-motion: reduce){.mp-root *{animation:none!important;transition:none!important;}}
+@media (min-width:900px){.jv-head h1{font-size:34px;}}
 .noscroll::-webkit-scrollbar{display:none;}
 .noscroll{-ms-overflow-style:none;scrollbar-width:none;}
 @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
@@ -8542,7 +8613,7 @@ const CSS = `
 
 .mp-root [style*="font-weight: 800"]{font-weight:700 !important;}
 .mp-root h1{letter-spacing:-.025em;}
-.mp-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:460px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;
+.mp-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:460px;margin:0 auto;display:grid;grid-template-columns:repeat(8,1fr);align-items:end;
   padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:rgba(10,15,13,.86);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);border-top:1px solid var(--line);}
 .mp-nav .mp-cmdk-btn{display:none;}
 .mp-navbtn{background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 5px;min-height:48px;color:var(--faint);position:relative;}
@@ -9277,7 +9348,7 @@ const BP_VENTURES = [
     e: "\u{1F9ED}",
     n: "MasterPlan jako produkt",
     sub: "Osobisty system operacyjny z AI",
-    ctx: "MasterPlan jako produkt: PWA, osobisty system (trening PPL, dieta z zasadami, nawyki, finanse, dziennik tradera, Druga G\u0142owa \u2014 AI z pe\u0142nym kontekstem danych u\u017Cytkownika, praca zmianowa). Obecnie aplikacja jednego u\u017Cytkownika na GitHub Pages + Supabase.",
+    ctx: "MasterPlan jako produkt: PWA, osobisty system (trening PPL, dieta z zasadami, nawyki, finanse, dziennik tradera, JARVIS \u2014 AI z pe\u0142nym kontekstem danych u\u017Cytkownika, praca zmianowa). Obecnie aplikacja jednego u\u017Cytkownika na GitHub Pages + Supabase.",
     secs: [
       { id: "kto", n: "1. Dla kogo dok\u0142adnie", g: "Jedna, w\u0105ska grupa na start (np. m\u0142odzi m\u0119\u017Cczy\u017Ani na drodze samorozwoju pracuj\u0105cy na zmiany, albo traderzy prop). Im w\u0119\u017Csza, tym \u0142atwiej wygra\u0107. Gdzie ich znajdziesz?" },
       { id: "obietnica", n: "2. Problem i obietnica", g: "Jaki b\xF3l rozwi\u0105zujesz w jednym zdaniu? Co klient ma po 30 dniach? Dlaczego zap\u0142aci, skoro ma Notion i ChatGPT za darmo?" },
@@ -9388,7 +9459,7 @@ Nast\u0119pny krok: ${m.next || "\u2014"}
     return /* @__PURE__ */ React.createElement(Card, { key: id, style: { marginBottom: 10, opacity: paused ? 0.6 : 1, border: i === 0 && !paused ? "1px solid rgba(245,181,61,.5)" : void 0 }, pad: 14 }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 24 } }, v.e), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 }, onClick: () => setView(id) }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 15, cursor: "pointer" } }, i === 0 && !paused ? "\u2605 " : "", v.n), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--muted)" } }, v.sub, " \xB7 plan ", filledOf(v), "/", v.secs.length, id === "trading" && tradeKpi ? ` \xB7 ${tradeKpi}` : "")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 3 } }, /* @__PURE__ */ React.createElement("button", { onClick: () => move(id, -1), style: { ...iconBtn, width: 28, height: 22, fontSize: 11 } }, "\u25B2"), /* @__PURE__ */ React.createElement("button", { onClick: () => move(id, 1), style: { ...iconBtn, width: 28, height: 22, fontSize: 11 } }, "\u25BC"))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 5, flexWrap: "wrap", marginTop: 10 } }, BP_STAGES.map((s) => /* @__PURE__ */ React.createElement("button", { key: s, onClick: () => setMeta(id, { stage: s }), style: { padding: "5px 9px", borderRadius: 8, cursor: "pointer", fontSize: 11.5, fontWeight: 700, border: (m.stage || "Pomys\u0142") === s ? "1.5px solid var(--green)" : "1px solid var(--line2)", background: (m.stage || "Pomys\u0142") === s ? "rgba(34,197,94,.1)" : "var(--surface2)", color: (m.stage || "Pomys\u0142") === s ? "var(--green2)" : "var(--muted)" } }, s))), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "2fr 1fr 1fr 64px", gap: 6, marginTop: 10 } }, /* @__PURE__ */ React.createElement("input", { value: m.kpi || "", placeholder: "KPI (np. MRR \u20AC)", onChange: (e) => setMeta(id, { kpi: e.target.value }), style: small }), /* @__PURE__ */ React.createElement("input", { value: m.goal || "", placeholder: "Cel", onChange: (e) => setMeta(id, { goal: e.target.value }), style: small }), /* @__PURE__ */ React.createElement("input", { value: m.now || "", placeholder: "Teraz", onChange: (e) => setMeta(id, { now: e.target.value }), style: small }), /* @__PURE__ */ React.createElement("input", { inputMode: "numeric", value: m.h || "", placeholder: "h/tydz", onChange: (e) => setMeta(id, { h: e.target.value }), style: { ...small, textAlign: "center" } })), /* @__PURE__ */ React.createElement("input", { value: m.next || "", placeholder: "\u279C Nast\u0119pny konkretny krok (do ko\u0144ca tygodnia)", onChange: (e) => setMeta(id, { next: e.target.value }), style: { ...small, width: "100%", marginTop: 6 } }));
   }), /* @__PURE__ */ React.createElement("button", { onClick: exportMd, style: { ...btnPrimary, marginTop: 6 } }, "\u2B07\uFE0F Eksportuj ca\u0142y plan (.md)")), cur && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(Card, { style: { marginTop: 12 }, pad: 14 }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 7 } }, /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 700, fontSize: 14 } }, cur.e, " ", cur.n), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12.5, color: "var(--muted)" } }, /* @__PURE__ */ React.createElement("b", { style: { color: "var(--gold2)" } }, filledOf(cur)), " / ", cur.secs.length, " sekcji")), /* @__PURE__ */ React.createElement(Bar, { pct: filledOf(cur) / cur.secs.length * 100, color: "var(--gold)", h: 8 }), cur.id === "trading" && tradeKpi && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--muted)", marginTop: 8 } }, "Z dziennika: ", tradeKpi)), cur.secs.map((s) => {
     const key = cur.id + s.id;
-    return /* @__PURE__ */ React.createElement(Card, { key, style: { marginTop: 11 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "var(--display)", fontWeight: 700, fontSize: 14.5, marginBottom: 5 } }, s.n), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--muted)", lineHeight: 1.5, marginBottom: 9 } }, s.g), /* @__PURE__ */ React.createElement("textarea", { value: bpVal(bp, cur, s.id), onChange: (e) => setSec(cur.id, s.id, e.target.value), placeholder: "Twoja tre\u015B\u0107\u2026", style: ta }), hasKey && /* @__PURE__ */ React.createElement("button", { onClick: () => help(cur, s), disabled: !!busyId, style: { marginTop: 8, padding: "9px 12px", borderRadius: 11, border: "1px solid var(--line2)", background: "rgba(245,181,61,.1)", color: "var(--gold2)", fontSize: 12, fontWeight: 700, cursor: "pointer", opacity: busyId ? 0.6 : 1 } }, busyId === key ? "Druga G\u0142owa pisze\u2026" : "\u{1F9E0} Pom\xF3\u017C mi z t\u0105 sekcj\u0105"), drafts[key] && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 10, padding: "11px 12px", borderRadius: 12, background: "rgba(245,181,61,.07)", border: "1px solid rgba(245,181,61,.2)" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, lineHeight: 1.55, whiteSpace: "pre-wrap" } }, drafts[key]), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 9 } }, /* @__PURE__ */ React.createElement("button", { onClick: () => {
+    return /* @__PURE__ */ React.createElement(Card, { key, style: { marginTop: 11 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "var(--display)", fontWeight: 700, fontSize: 14.5, marginBottom: 5 } }, s.n), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--muted)", lineHeight: 1.5, marginBottom: 9 } }, s.g), /* @__PURE__ */ React.createElement("textarea", { value: bpVal(bp, cur, s.id), onChange: (e) => setSec(cur.id, s.id, e.target.value), placeholder: "Twoja tre\u015B\u0107\u2026", style: ta }), hasKey && /* @__PURE__ */ React.createElement("button", { onClick: () => help(cur, s), disabled: !!busyId, style: { marginTop: 8, padding: "9px 12px", borderRadius: 11, border: "1px solid var(--line2)", background: "rgba(245,181,61,.1)", color: "var(--gold2)", fontSize: 12, fontWeight: 700, cursor: "pointer", opacity: busyId ? 0.6 : 1 } }, busyId === key ? "JARVIS pisze\u2026" : "\u{1F9E0} Pom\xF3\u017C mi z t\u0105 sekcj\u0105"), drafts[key] && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 10, padding: "11px 12px", borderRadius: 12, background: "rgba(245,181,61,.07)", border: "1px solid rgba(245,181,61,.2)" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, lineHeight: 1.55, whiteSpace: "pre-wrap" } }, drafts[key]), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 9 } }, /* @__PURE__ */ React.createElement("button", { onClick: () => {
       setSec(cur.id, s.id, drafts[key]);
       setDrafts((p) => {
         const q = { ...p };
@@ -9620,6 +9691,10 @@ function DrugaGlowa({ profile, daily, habits, measures, finance, diet, books, pr
     catch (e) {
         return [];
     } });
+    const [agent, setAgent] = useState(() => (jarvisStore.v && jarvisStore.v.agent) || "jarvis");
+    useEffect(() => { if ((!mem || !mem.length) && jarvisStore.v && Array.isArray(jarvisStore.v.mem) && jarvisStore.v.mem.length) setMem(jarvisStore.v.mem); }, []);
+    useEffect(() => { const cur = (jarvisStore.v && jarvisStore.v.mem) || []; if (JSON.stringify(cur) !== JSON.stringify((mem || []).slice(-60)) && (mem || []).length) jarvisStore.set((v) => ({ ...v, mem: (mem || []).slice(-60) })); }, [mem]);
+    useEffect(() => { if ((jarvisStore.v || {}).agent !== agent) jarvisStore.set((v) => ({ ...v, agent })); }, [agent]);
     const [memOpen, setMemOpen] = useState(false);
     const [memInput, setMemInput] = useState("");
     const addMem = () => { const t = memInput.trim(); if (!t)
@@ -9660,7 +9735,7 @@ function DrugaGlowa({ profile, daily, habits, measures, finance, diet, books, pr
         setLoading(true);
         buzz(6);
         try {
-            const sys = DG_SYS + "\n\nDANE Z APLIKACJI (aktualne):\n" + buildContext();
+            const agTxt = ((JV_AGENTS.find((a) => a[0] === agent) || [])[2]) || ""; const sys = JARVIS_SYS + DG_SYS + (agTxt ? "\n\n" + agTxt : "") + "\n\nDANE Z APLIKACJI (aktualne):\n" + buildContext();
             const apiMsgs = msgs.map((m) => ({ role: m.role, content: m.content })).concat([{ role: "user", content: apiContent }]);
             const res = await fetch("https://api.anthropic.com/v1/messages", {
                 method: "POST",
@@ -9732,9 +9807,9 @@ function DrugaGlowa({ profile, daily, habits, measures, finance, diet, books, pr
     }, [key]);
     return (React.createElement("div", null,
         React.createElement("header", { style: { paddingTop: 26, display: "flex", justifyContent: "space-between", alignItems: "flex-start" } },
-            React.createElement("div", null,
-                React.createElement("h1", { style: { margin: 0, fontFamily: "var(--display)", fontSize: 27, fontWeight: 800, letterSpacing: "-.03em" } }, "Druga G\u0142owa \uD83E\uDDE0"),
-                React.createElement("div", { style: { color: "var(--muted)", fontSize: 13, marginTop: 2 } }, "Partner biznesowy. Widzi ca\u0142\u0105 aplikacj\u0119 i m\u00F3wi prawd\u0119.")),
+            React.createElement("div", { style: { flex: 1, minWidth: 0 } },
+                React.createElement("h1", { style: { margin: 0, fontFamily: "var(--display)", fontSize: 27, fontWeight: 800, letterSpacing: "-.03em" } }, "JARVIS"),
+                React.createElement("div", { style: { color: "var(--muted)", fontSize: 13, marginTop: 2 } }, "Mentor i kumpel. Widzi ca\u0142\u0105 aplikacj\u0119 i m\u00F3wi prawd\u0119."), React.createElement("div", { className: "mp-subtabs noscroll", style: { paddingTop: 10 } }, JV_AGENTS.map(([id, l]) => React.createElement("button", { key: id, className: agent === id ? "on" : "", onClick: () => { buzz(4); setAgent(id); } }, l)))),
             React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 4 } },
                 React.createElement("button", { onClick: () => setMemOpen(true), style: iconBtn, title: "Pami\u0119\u0107" }, "\uD83E\uDDE0"),
                 React.createElement("button", { onClick: () => setShowSet((s) => !s), style: iconBtn }, "\u2699\uFE0F"))),
@@ -9757,8 +9832,8 @@ function DrugaGlowa({ profile, daily, habits, measures, finance, diet, books, pr
             React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", lineHeight: 1.5, marginBottom: 12 } }, "Raport dnia przychodzi sam o 20:00. Mo\u017Cesz te\u017C zapyta\u0107 o cokolwiek:"),
             React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 8 } }, DG_QUICK.map((q) => React.createElement("button", { key: q, onClick: () => send(q), style: { textAlign: "left", padding: "12px 14px", borderRadius: 14, border: "1px solid var(--line2)", background: "var(--surface)", color: "var(--text)", fontSize: 13.5, fontWeight: 600, cursor: "pointer" } }, q))))),
         React.createElement(DGChatView, { msgs, loading, endRef, input, setInput, send, hasKey: !!key, onClear: () => { setMsgs([]); didAuto.current = true; buzz(6); } }),
-        React.createElement(Sheet, { open: memOpen, onClose: () => setMemOpen(false), title: "Pami\u0119\u0107 Drugiej G\u0142owy" },
-            React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", lineHeight: 1.5, marginBottom: 12 } }, "Co Druga G\u0142owa o Tobie pami\u0119ta. Sama dopisuje wa\u017Cne rzeczy z rozm\u00F3w \u2014 mo\u017Cesz te\u017C doda\u0107 lub usun\u0105\u0107 r\u0119cznie."),
+        React.createElement(Sheet, { open: memOpen, onClose: () => setMemOpen(false), title: "Pami\u0119\u0107 JARVIS-a" },
+            React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", lineHeight: 1.5, marginBottom: 12 } }, "Co JARVIS o Tobie pami\u0119ta. Sama dopisuje wa\u017Cne rzeczy z rozm\u00F3w \u2014 mo\u017Cesz te\u017C doda\u0107 lub usun\u0105\u0107 r\u0119cznie."),
             React.createElement("div", { style: { display: "flex", gap: 8, marginBottom: 14 } },
                 React.createElement("input", { value: memInput, onChange: (e) => setMemInput(e.target.value), onKeyDown: (e) => e.key === "Enter" && addMem(), placeholder: "Dodaj fakt do zapami\u0119tania\u2026", style: { ...inputStyle, flex: 1 } }),
                 React.createElement("button", { onClick: addMem, style: { ...btnPrimary, marginTop: 0, width: "auto", padding: "0 16px" } }, "+")),
@@ -10170,3 +10245,551 @@ function WimHof({ onSession }) {
 }
 /* ═══════════════ ROZWÓJ — pulpit 8 płaszczyzn ═══════════════ */
 
+
+/* ═══════════════ JARVIS v1 (03.12.2026): ekran główny, odprawa LOCK IN, zamknięcie dnia, Historia życia ═══════════════ */
+const h = React.createElement;
+const mkKV = (key, fb) => ({
+  v: lsJSON(key, fb),
+  subs: new Set(),
+  set(fn) { const nv = typeof fn === "function" ? fn(this.v) : fn; this.v = nv; save(key, nv); this.subs.forEach((f) => f(nv)); },
+  replace(v) { this.v = v || fb; this.subs.forEach((f) => f(this.v)); }
+});
+/* mp_life_v1: { milestones:[{id,date,title,kind,note}], chapters:[{id,title,from,to,note}], days:{k:{won,quote,note,ts}}, sums:{"W:2026-11-30"|"M:2026-12": text} } */
+const lifeStore = mkKV("mp_life_v1", {});
+/* mp_jarvis_v1: { mem:[{id,text,date}], brief:{k:text}, close:{k:text}, agent } */
+const jarvisStore = mkKV("mp_jarvis_v1", {});
+const useKV = (st) => { const [v, setV] = useState(st.v); useEffect(() => { st.subs.add(setV); return () => st.subs.delete(setV); }, []); return v; };
+
+/* Biblioteka metod — konkret z życia i książek, dobierany do sytuacji (nie slogany). */
+const METHODS = {
+  start: [
+    { who: "Michael Phelps", t: "Taśma wideo", d: "Zanim wstaniesz z łóżka: obejrzyj w głowie cały dzień od pobudki do snu — w kolorze, w pierwszej osobie. Puść też wersję, w której coś się sypie, i zobacz, jak spokojnie to ogarniasz. Phelps robił tak co wieczór i co rano przez lata." },
+    { who: "Jocko Willink", t: "Dyscyplina = wolność", d: "Pierwsza decyzja dnia wygrywa resztę. Wstajesz o planowanej godzinie bez negocjacji — nie dlatego, że się chce, tylko dlatego, że tak ustaliłeś wczoraj." },
+    { who: "Arnold Schwarzenegger", t: "Wizja przed powtórzeniem", d: "Zanim zaczniesz blok pracy, zobacz efekt końcowy (podpisany pilotaż, konto finansowane) przez 20 sekund. Arnold widział mięsień, zanim go trenował — mózg dostaje cel, a nie listę obowiązków." },
+    { who: "Conor McGregor", t: "Mów to, co już jest prawdą", d: "Powiedz na głos jedno zdanie o dzisiejszym dniu w czasie przeszłym: „Dzisiaj zrobiłem 3 telefony i wygrałem dzień”. Potem dowieź, żeby to było prawdą." }
+  ],
+  late: [
+    { who: "David Goggins", t: "Zasada 40%", d: "Kiedy głowa mówi „dość”, masz za sobą ok. 40% tego, co możesz. Weź najmniejszy zaległy punkt i zrób go teraz — 10 minut, bez dyskusji. Ruch zabija wymówki." },
+    { who: "David Goggins", t: "Słoik z ciasteczkami", d: "Przypomnij sobie jedną rzecz, którą już przeszedłeś, choć wydawała się niemożliwa (13 miesięcy agencji, a potem kontrakt). Weź z niej paliwo i odpal zaległe zadanie." },
+    { who: "Eliud Kipchoge", t: "Kawałek po kawałku", d: "Nie myśl o całej liście. Myśl tylko o następnym punkcie, jak o następnym kilometrze. Kipchoge nie biegnie maratonu, biegnie ten kilometr, w którym właśnie jest." },
+    { who: "Navy SEALs", t: "Oddech pudełkowy", d: "4 s wdech, 4 s pauza, 4 s wydech, 4 s pauza — 4 rundy. Obniżasz tętno i odzyskujesz decyzyjność. Potem jedna akcja." }
+  ],
+  win: [
+    { who: "Kobe Bryant", t: "Mamba Mentality", d: "Dobry dzień to nowy punkt wyjścia, nie meta. Kobe trenował o 4 rano po wygranych meczach. Jutro dodaj jedną rzecz ponad plan — choćby jeden telefon więcej." },
+    { who: "Alex Hormozi", t: "Więcej, lepiej, nowe", d: "Najpierw rób więcej tego, co działa (więcej telefonów), potem rób to lepiej, a dopiero na końcu szukaj nowych rzeczy. Wygrany dzień = sygnał, żeby zwiększyć wolumen." }
+  ],
+  evening: [
+    { who: "Seneka", t: "Wieczorny rachunek", d: "Seneka co wieczór pytał siebie: co dziś naprawiłem, któremu złemu nawykowi się oparłem, w czym jestem lepszy? Trzy szczere odpowiedzi — bez obwiniania, za to z decyzją na jutro." },
+    { who: "Marek Aureliusz", t: "Tylko to, co zależy od ciebie", d: "Oddziel to, na co miałeś wpływ (twoja godzina pobudki, twoje telefony), od tego, na co nie miałeś (grafik, pogoda). Rozliczasz się wyłącznie z pierwszej listy." },
+    { who: "Thich Nhat Hanh", t: "Trzy oddechy na zamknięcie", d: "Odłóż telefon. Trzy powolne oddechy, przy każdym jedna rzecz, za którą jesteś dziś wdzięczny. Układ nerwowy dostaje sygnał: dzień zamknięty, można spać." }
+  ],
+  calm: [
+    { who: "Wim Hof", t: "Oddech 3 rundy", d: "30 głębokich oddechów, wydech i zatrzymanie, wdech i 15 s trzymania. 3 rundy na siedząco lub leżąco — nigdy w wodzie ani za kierownicą. Potem zimny prysznic 30–60 s jako trening głowy." },
+    { who: "Vipassana", t: "Notowanie", d: "5 minut: siedzisz, oddychasz, a kiedy przychodzi myśl, w głowie nazywasz ją jednym słowem („plan”, „lęk”, „wspomnienie”) i wracasz do oddechu. Uczysz się patrzeć na emocje, zamiast nimi być." }
+  ],
+  voice: [
+    { who: "Winston Churchill", t: "Pauza przed puentą", d: "Churchill zaznaczał w przemówieniach miejsca na pauzę. Dziś w jednej rozmowie zatrzymaj się na 2 sekundy przed najważniejszym zdaniem — cisza daje mu wagę." },
+    { who: "Steve Jobs", t: "Zasada trzech", d: "Każdą prezentację Jobs układał w 3 punkty. Przed rozmową o SkupOS zapisz 3 korzyści dla właściciela skupu — nie więcej." },
+    { who: "Martin Luther King", t: "Rytm i powtórzenie", d: "Jedno zdanie-klucz powtórzone 2–3 razy zostaje w głowie słuchacza. Wybierz dziś swoje zdanie sprzedażowe i powtórz je w rozmowie." }
+  ]
+};
+const pickM = (arr, salt) => { const d = new Date(); const n = d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate() + (salt || 0); return arr[n % arr.length]; };
+const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+const greet = () => { const m = nowMin(); return m < 300 ? "Dobrej nocki" : m < 660 ? "Dzień dobry" : m < 1080 ? "Cześć" : "Dobry wieczór"; };
+const fmtDayPL = (k) => { const d = new Date(k + "T12:00:00"); return `${PL_DAYS[d.getDay()]}, ${d.getDate()} ${PL_MON[d.getMonth()]}`; };
+const dShort = (k) => { const d = new Date(k + "T12:00:00"); return `${d.getDate()}.${pad(d.getMonth() + 1)}`; };
+
+function jvTopActions(S, tasks, tk) {
+  const now = nowMin();
+  const open = (S.rows || []).filter((r) => !r.done).map((r) => r.i).filter(Boolean).sort((a, b) => a.t0 - b.t0);
+  const late = open.filter((i) => i.t1 < now);
+  const items = ((tasks && tasks.items) || []).filter((t) => !t.done && (!t.date || t.date <= tk)).sort((a, b) => (a.prio || 9) - (b.prio || 9));
+  const out = [];
+  late.slice(0, 2).forEach((i) => out.push({ k: "late", t: noEmoji(i.title).split(/[·(]/)[0].trim(), sub: "po czasie", i }));
+  items.filter((t) => (t.prio || 9) <= 1).slice(0, 3 - out.length).forEach((t) => out.push({ k: "task", t: t.title, sub: "priorytet", task: t }));
+  open.filter((i) => i.t1 >= now).slice(0, 3 - out.length).forEach((i) => out.push({ k: "next", t: noEmoji(i.title).split(/[·(]/)[0].trim(), sub: `${pad(Math.floor(i.t0 / 60))}:${pad(i.t0 % 60)}`, i }));
+  return { out: out.slice(0, 3), late, open };
+}
+
+function JarvisSheet({ open, onClose, title, children }) { return h(Sheet, { open, onClose, title }, children); }
+
+function Visualize({ onDone }) {
+  const steps = [
+    ["Usiądź prosto", "Stopy na ziemi, łopatki w dół, broda lekko cofnięta. Zamknij oczy."],
+    ["Oddech 4–4–4–4", "4 s wdech nosem, 4 s pauza, 4 s wydech, 4 s pauza. Zrób 3 rundy."],
+    ["Taśma dnia", "Zobacz w pierwszej osobie, jak wstajesz, jesz, pracujesz, trenujesz. Kolory, dźwięki, ruch — jak film."],
+    ["Trudny moment", "Zobacz moment, w którym zwykle odpuszczasz (zmęczenie po zmianie, telefon do skupu). Widzisz, że robisz to mimo wszystko — spokojnie, bez emocji."],
+    ["Wygrana", "Wieczór: wszystko odhaczone. Poczuj to w klatce piersiowej. To jest twój standard, nie wyjątek."],
+    ["Zdanie", "Powiedz na głos: „Dziś jestem człowiekiem, który dowozi”. Otwórz oczy. LOCK IN."]
+  ];
+  const [i, setI] = useState(0);
+  const last = i === steps.length - 1;
+  return h("div", { className: "jv-vis" },
+    h("div", { className: "jv-vis-dots" }, steps.map((_, j) => h("span", { key: j, className: j <= i ? "on" : "" }))),
+    h("div", { className: "jv-vis-n" }, `${i + 1}/${steps.length}`),
+    h("div", { className: "jv-vis-t" }, steps[i][0]),
+    h("div", { className: "jv-vis-d" }, steps[i][1]),
+    h("div", { style: { display: "flex", gap: 8, marginTop: 18 } },
+      i > 0 && h("button", { className: "jv-btn ghost", onClick: () => setI(i - 1) }, "Wstecz"),
+      h("button", { className: "jv-btn", onClick: () => { buzz(last ? [10, 40, 10] : 6); last ? onDone() : setI(i + 1); } }, last ? "LOCK IN" : "Dalej")));
+}
+
+function JarvisBrief({ events, tasks, setTasks, daily, habits, finance, profile, setTab, setDayFor }) {
+  const tk = todayKey();
+  const [, tick] = useState(0);
+  useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 60000); return () => clearInterval(t); }, []);
+  const jv = useKV(jarvisStore);
+  const life = useKV(lifeStore);
+  const S = planScore(events || [], tasks, tk, daily, habits);
+  const { out: top, late } = jvTopActions(S, tasks, tk);
+  const sh = dayShift(events || [], tk);
+  const shT = dayShift(events || [], addDays(tk, 1));
+  const now = nowMin();
+  const evening = now >= 1170 || (sh === "Popołudnie" && now >= 1380);
+  const pilotDays = Math.ceil((Date.UTC(2026, 11, 22) - Date.now()) / 864e5);
+  let safe = null;
+  try { const A = finAnalyze(finance || {}, tk); if (A && A.enoughData !== false && isFinite(A.safeToday)) safe = A.safeToday; } catch (e) { }
+  const sitKey = evening ? "evening" : late.length ? "late" : S.pct >= 80 ? "win" : "start";
+  const M = pickM(METHODS[sitKey]);
+  const M2 = pickM(METHODS.voice, 3);
+  const [visOpen, setVisOpen] = useState(false);
+  const [closeOpen, setCloseOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiErr, setAiErr] = useState("");
+  const lockedIn = !!((jv.lock || {})[tk]);
+  const verdict = S.pct >= 80 ? "Dzień wygrany" : S.pct >= 50 ? "Dzień do uratowania" : now < 720 ? "Dzień przed tobą" : "Dzień ucieka";
+  const vTone = S.pct >= 80 ? "var(--green2)" : S.pct >= 50 ? "var(--amber)" : now < 720 ? "var(--jv)" : "var(--red)";
+  const doItem = (a) => {
+    buzz([10, 30, 10]);
+    if (a.task) setTasks((T) => ({ ...T, items: T.items.map((t) => t.id === a.task.id ? { ...t, done: true } : t) }));
+    else if (a.i && a.i.kind === "task") setTasks((T) => ({ ...T, items: T.items.map((t) => t.id === a.i.task.id ? { ...t, done: true } : t) }));
+    else if (a.i && a.i.kind === "block") setDayFor(tk, (d) => ({ ...d, rt: { ...(d.rt || {}), b: { ...((d.rt || {}).b || {}), [a.i.bid]: true } } }));
+    else if (a.i && a.i.kind === "meal") setDayFor(tk, (d) => ({ ...d, mplan: { ...(d.mplan || {}), [a.i.mid]: { ...((d.mplan || {})[a.i.mid] || {}), done: true } } }));
+    else setTab("plan");
+  };
+  const aiBrief = async (kind) => {
+    setAiBusy(true); setAiErr("");
+    const ctx = `Dziś ${fmtDayPL(tk)}, godzina ${pad(Math.floor(now / 60))}:${pad(now % 60)}. Zmiana dziś: ${sh || "wolne"}, jutro: ${shT || "wolne"}. Wynik planu: ${S.done}/${S.tot} (${S.pct}%). Po czasie: ${late.map((i) => noEmoji(i.title)).join("; ") || "nic"}. Następne: ${top.map((a) => a.t).join("; ") || "brak"}. ${safe != null ? `Wolne środki na dziś: ${Math.round(safe)} €.` : ""} Do pilotażu SkupOS: ${pilotDays} dni.`;
+    const ask = kind === "close"
+      ? "Jesteś JARVIS. Zrób WIECZORNE ROZLICZENIE dnia: 1) wygrany czy nie — jednym zdaniem, wprost, 2) co nie zostało zrobione i dlaczego to ma znaczenie dla celu 100 tys. zł/mies., 3) jedna rzecz do poprawy jutro i jak ją wdrożyć (konkretna metoda z Gogginsa, Jocko, stoików albo innych — dobrana do sytuacji). Maks. 120 słów. Bez formułek i bez powtarzania danych."
+      : "Jesteś JARVIS. Zrób PORANNĄ ODPRAWĘ LOCK IN: 1) jedno zdanie, o co dziś gra, 2) 3 rzeczy, które wygrywają dzień (z danych, pod zmianę i godzinę), 3) krótka wizualizacja trudnego momentu dnia w 2 zdaniach, 4) jedna zasada od mentora dobrana do sytuacji. Maks. 140 słów. Bez formułek.";
+    const r = await askDG(ask + "\n\nSYTUACJA: " + ctx, 600);
+    if (r && r.ok) jarvisStore.set((v) => ({ ...v, [kind === "close" ? "close" : "brief"]: { ...(((v || {})[kind === "close" ? "close" : "brief"]) || {}), [tk]: r.text } }));
+    else setAiErr((r && r.text) || "Nie udało się połączyć z AI.");
+    setAiBusy(false);
+  };
+  const briefTxt = ((jv.brief || {})[tk]) || "";
+  const closeTxt = ((jv.close || {})[tk]) || "";
+  const lifeDay = ((life.days || {})[tk]) || {};
+  const [quote, setQuote] = useState(lifeDay.quote || "");
+  const [note, setNote] = useState(lifeDay.note || "");
+  const saveClose = (won) => {
+    buzz([10, 40, 10]);
+    lifeStore.set((v) => ({ ...v, days: { ...((v || {}).days || {}), [tk]: { ...lifeDay, won, quote: quote.trim(), note: note.trim(), score: S.pct, ts: Date.now() } } }));
+    setCloseOpen(false);
+  };
+  return h("div", { className: "jv" },
+    h("header", { className: "jv-head" },
+      h("div", { className: "jv-kick" }, h("span", { className: "jv-dot" }), "JARVIS · ", fmtDayPL(tk)),
+      h("h1", null, greet(), ", ", (profile && profile.name) || "Wojtek", "."),
+      h("div", { className: "jv-sub" }, sh ? `Dziś ${sh.toLowerCase()}` : "Dziś wolne", shT ? ` · jutro ${shT.toLowerCase()}` : " · jutro wolne", pilotDays >= 0 ? ` · pilotaż za ${pilotDays} ${pilotDays === 1 ? "dzień" : "dni"}` : "")),
+    h("div", { className: "jv-card jv-verdict" },
+      h("div", { className: "jv-big", style: { color: vTone } }, S.pct, h("small", null, "%")),
+      h("div", { style: { flex: 1, minWidth: 0 } },
+        h("div", { className: "jv-vt" }, verdict),
+        h("div", { className: "jv-vs" }, `${S.done} z ${S.tot} punktów planu`, late.length ? ` · ${late.length} po czasie` : ""))),
+    h("div", { className: "jv-kpis" },
+      h("button", { className: "jv-kpi", onClick: () => setTab("money") }, h("div", { className: "l" }, "Wolne dziś"), h("div", { className: "v", style: { color: safe != null && safe < 0 ? "var(--red)" : undefined } }, safe != null ? fE(safe) : "—"), h("div", { className: "s" }, safe != null && safe < 0 ? "ponad budżet" : "z budżetu cyklu")),
+      h("button", { className: "jv-kpi", onClick: () => setTab("tasks") }, h("div", { className: "l" }, "Zadania"), h("div", { className: "v" }, ((tasks && tasks.items) || []).filter((t) => !t.done && (!t.date || t.date <= tk)).length), h("div", { className: "s" }, "otwarte na dziś")),
+      h("button", { className: "jv-kpi", onClick: () => setTab("cel") }, h("div", { className: "l" }, "Pilotaż"), h("div", { className: "v" }, pilotDays >= 0 ? pilotDays : "✓"), h("div", { className: "s" }, "dni do 22.12"))),
+    h("div", { className: "jv-card" },
+      h("div", { className: "jv-ct" }, evening ? "Zostało na dziś" : "Trzy rzeczy, które wygrywają dzień"),
+      top.length ? top.map((a, j) => h("button", { key: j, className: "jv-act", onClick: () => doItem(a) },
+        h("span", { className: "jv-chk" + (a.k === "late" ? " late" : "") }),
+        h("span", { className: "jv-at" }, a.t),
+        h("span", { className: "jv-as" + (a.k === "late" ? " late" : "") }, a.sub))) :
+        h("div", { className: "jv-empty" }, S.tot ? "Plan na dziś dowieziony. Dorzuć jedną rzecz ponad plan." : "Brak punktów planu na dziś."),
+      h("div", { className: "jv-row" },
+        h("button", { className: "jv-btn" + (lockedIn ? " ghost" : ""), onClick: () => setVisOpen(true) }, lockedIn ? "LOCK IN ✓" : "LOCK IN"),
+        h("button", { className: "jv-btn ghost", onClick: () => setCloseOpen(true) }, lifeDay.ts ? "Dzień zamknięty ✓" : "Zamknij dzień"))),
+    h("div", { className: "jv-card jv-mentor" },
+      h("div", { className: "jv-ct" }, "Metoda na teraz · ", M.who),
+      h("div", { className: "jv-mt" }, M.t),
+      h("div", { className: "jv-md" }, M.d)),
+    h("div", { className: "jv-card" },
+      h("div", { className: "jv-ct" }, "JARVIS mówi"),
+      (evening ? closeTxt : briefTxt) ? h("div", { className: "jv-ai" }, h(MD, { text: evening ? closeTxt : briefTxt })) : h("div", { className: "jv-md" }, evening ? "Wieczorne rozliczenie: wygrany czy nie, co poprawić jutro i jak." : "Poranna odprawa z twoich danych: o co dziś gra i co ma być zrobione."),
+      aiErr && h("div", { className: "jv-err" }, aiErr),
+      h("div", { className: "jv-row" },
+        h("button", { className: "jv-btn", disabled: aiBusy, onClick: () => aiBrief(evening ? "close" : "brief") }, aiBusy ? "JARVIS myśli…" : evening ? "Rozlicz mój dzień" : "Odprawa LOCK IN"),
+        h("button", { className: "jv-btn ghost", onClick: () => setTab("ai") }, "Rozmowa"))),
+    h("div", { className: "jv-card jv-mentor" },
+      h("div", { className: "jv-ct" }, "Charyzma dziś · ", M2.who),
+      h("div", { className: "jv-mt" }, M2.t),
+      h("div", { className: "jv-md" }, M2.d)),
+    h(JarvisSheet, { open: visOpen, onClose: () => setVisOpen(false), title: "LOCK IN · wizualizacja dnia" },
+      h(Visualize, { onDone: () => { jarvisStore.set((v) => ({ ...v, lock: { ...(((v || {}).lock) || {}), [tk]: Date.now() } })); setVisOpen(false); } })),
+    h(JarvisSheet, { open: closeOpen, onClose: () => setCloseOpen(false), title: "Zamknięcie dnia" },
+      h("div", { className: "jv-close" },
+        h("div", { className: "jv-big", style: { color: vTone, fontSize: 44 } }, S.pct, h("small", null, "%")),
+        h("div", { className: "jv-md", style: { marginTop: 4 } }, `${S.done}/${S.tot} punktów planu. ${pickM(METHODS.evening).d}`),
+        h("label", { className: "jv-lbl" }, "Cytat albo zdanie dnia"),
+        h("input", { value: quote, onChange: (e) => setQuote(e.target.value), placeholder: "np. Zmęczony, ale zrobiłem telefony.", style: inputStyle }),
+        h("label", { className: "jv-lbl" }, "Notatka do historii (co się dziś wydarzyło)"),
+        h("textarea", { value: note, onChange: (e) => setNote(e.target.value), rows: 3, style: { ...inputStyle, resize: "vertical" } }),
+        h("div", { className: "jv-row" },
+          h("button", { className: "jv-btn", onClick: () => saveClose(true) }, "Wygrany"),
+          h("button", { className: "jv-btn ghost", onClick: () => saveClose(false) }, "Nie tym razem")),
+        h("div", { className: "jv-hint" }, "Trafia do Historii życia. Pełny raport dnia zdasz w Plan → raport własny."))));
+}
+
+/* ── HISTORIA ŻYCIA ── */
+const SECRET_MS_KINDS = { work: "Praca", biz: "Biznes", family: "Rodzina", body: "Ciało", money: "Kasa", life: "Życie" };
+function lifeDayStats(k, ctx) {
+  const { events, tasks, daily, habits, finance, life, self, rep } = ctx;
+  const d = (daily || {})[k] || {};
+  let score = 0; try { score = planScore(events || [], tasks, k, daily, habits).pct; } catch (e) { }
+  const ld = ((life.days || {})[k]) || {};
+  const won = ld.won != null ? ld.won : score >= 80;
+  const spent = ((finance && finance.tx) || []).filter((x) => x.date === k && x.type === "expense").reduce((a, b) => a + (b.amount || 0), 0);
+  const sr = (self || {})[k];
+  const r = (rep || {})[k];
+  return { k, score, won, workout: !!d.workoutDone, spent, quote: ld.quote || "", note: ld.note || "", self: sr, rep: r, has: !!(daily || {})[k] || !!ld.ts || !!sr || !!r };
+}
+const weekStart = (k) => { const d = new Date(k + "T12:00:00"); const wd = (d.getDay() + 6) % 7; return addDays(k, -wd); };
+const txt1 = (v) => { if (!v) return ""; if (typeof v === "string") return v; if (v.text) return String(v.text); if (v.ai) return String(v.ai); try { return Object.values(v).filter((x) => typeof x === "string").join(" · "); } catch (e) { return ""; } };
+
+function Historia({ events, tasks, daily, habits, finance, profile }) {
+  const life = useKV(lifeStore);
+  const self = useSelfRep();
+  const rep = useRep();
+  const tk = todayKey();
+  const [view, setView] = useState("tydzien");
+  const [msOpen, setMsOpen] = useState(false);
+  const [chOpen, setChOpen] = useState(false);
+  const [busy, setBusy] = useState("");
+  const [photos, setPhotos] = useState({});
+  useEffect(() => { idb.get("life_photos").then((v) => v && setPhotos(v)).catch(() => { }); }, []);
+  const ctx = { events, tasks, daily, habits, finance, life, self, rep };
+  const allKeys = useMemo(() => {
+    const s = new Set([...Object.keys(daily || {}), ...Object.keys(life.days || {}), ...Object.keys(self || {}), ...Object.keys(rep || {}).map((x) => x.slice(0, 10))]);
+    return [...s].filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && k <= tk).sort();
+  }, [daily, life, self, rep, tk]);
+  const first = allKeys[0] || tk;
+  const days = useMemo(() => allKeys.map((k) => lifeDayStats(k, ctx)).filter((x) => x.has), [allKeys, life, events, tasks, habits, finance]);
+  const wonN = days.filter((x) => x.won).length;
+  const trainN = days.filter((x) => x.workout).length;
+  const ms = (life.milestones || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
+  const msAll = [...ms, { id: "_pilot", date: "2026-12-22", title: "Pilotaż SkupOS w 3 skupach", kind: "biz", auto: true }, { id: "_mp", date: first, title: "Start dziennika w MasterPlan", kind: "life", auto: true }]
+    .filter((m, i, a) => a.findIndex((x) => x.title === m.title) === i).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const groups = useMemo(() => {
+    const g = {};
+    days.forEach((d) => { const key = view === "tydzien" ? weekStart(d.k) : view === "miesiac" ? d.k.slice(0, 7) : d.k.slice(0, 4); (g[key] = g[key] || []).push(d); });
+    return Object.keys(g).sort().reverse().map((key) => ({ key, days: g[key].slice().reverse() }));
+  }, [days, view]);
+  const gLabel = (key) => view === "tydzien" ? `Tydzień ${dShort(key)}–${dShort(addDays(key, 6))}` : view === "miesiac" ? `${["Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"][+key.slice(5, 7) - 1]} ${key.slice(0, 4)}` : key;
+  const sumKey = (key) => (view === "tydzien" ? "W:" : view === "miesiac" ? "M:" : "Y:") + key;
+  const autoSum = (ds) => {
+    const w = ds.filter((x) => x.won).length, t = ds.filter((x) => x.workout).length;
+    const avg = Math.round(ds.reduce((a, b) => a + b.score, 0) / Math.max(1, ds.length));
+    const sp = ds.reduce((a, b) => a + b.spent, 0);
+    return `${w} z ${ds.length} dni wygranych · średni wynik planu ${avg}% · ${t} treningów · wydatki ${fE(sp)}`;
+  };
+  const writeChapter = async (key, ds) => {
+    setBusy(key);
+    const facts = ds.slice().reverse().map((d) => `${d.k}: plan ${d.score}%${d.won ? " (wygrany)" : ""}${d.workout ? ", trening" : ""}${d.spent ? `, wydatki ${Math.round(d.spent)} €` : ""}${d.quote ? `, zdanie dnia: "${d.quote}"` : ""}${d.note ? `, notatka: ${d.note}` : ""}${d.self ? `, raport własny: ${txt1(d.self).slice(0, 220)}` : ""}`).join("\n");
+    const r = await askDG(`Jesteś JARVIS — kronikarz życia Wojtka. Napisz krótki rozdział autobiografii (${view === "tydzien" ? "tydzień" : view === "miesiac" ? "miesiąc" : "rok"}: ${gLabel(key)}) w 2. osobie, po polsku, maks. 110 słów: co się działo, co było wygraną, czego zabrakło i jaka lekcja idzie dalej. Wyłącznie na podstawie faktów poniżej — nie dopisuj zdarzeń ani liczb.\n\nFAKTY:\n${facts}`, 500);
+    if (r && r.ok) lifeStore.set((v) => ({ ...v, sums: { ...((v || {}).sums || {}), [sumKey(key)]: r.text } }));
+    setBusy("");
+  };
+  const [mf, setMf] = useState({ date: tk, title: "", kind: "life", note: "" });
+  const addMs = () => { if (!mf.title.trim()) return; lifeStore.set((v) => ({ ...v, milestones: [...((v || {}).milestones || []), { id: uid(), ...mf, title: mf.title.trim() }] })); setMf({ date: tk, title: "", kind: "life", note: "" }); setMsOpen(false); buzz(8); };
+  const delMs = (id) => lifeStore.set((v) => ({ ...v, milestones: ((v || {}).milestones || []).filter((m) => m.id !== id) }));
+  const [cf, setCf] = useState({ title: "", from: tk, to: "", note: "" });
+  const addCh = () => { if (!cf.title.trim()) return; lifeStore.set((v) => ({ ...v, chapters: [...((v || {}).chapters || []), { id: uid(), ...cf, title: cf.title.trim() }] })); setCf({ title: "", from: tk, to: "", note: "" }); setChOpen(false); };
+  const addPhoto = (k, file) => {
+    if (!file) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const s = Math.min(1, 900 / Math.max(img.width, img.height));
+        const c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        const np = { ...photos, [k]: [...(photos[k] || []), c.toDataURL("image/jpeg", 0.78)] };
+        setPhotos(np); idb.set("life_photos", np);
+      };
+      img.src = rd.result;
+    };
+    rd.readAsDataURL(file);
+  };
+  const chapters = (life.chapters || []).slice().sort((a, b) => (a.from < b.from ? 1 : -1));
+  return h("div", { className: "jv" },
+    h("header", { className: "jv-head" },
+      h("div", { className: "jv-kick" }, h("span", { className: "jv-dot" }), "Historia życia"),
+      h("h1", null, "Twoja autobiografia"),
+      h("div", { className: "jv-sub" }, `Od ${dShort(first)} · ${days.length} zapisanych dni`)),
+    h("div", { className: "jv-card jv-verdict" },
+      h("div", { className: "jv-big", style: { color: "var(--green2)" } }, wonN),
+      h("div", { style: { flex: 1 } }, h("div", { className: "jv-vt" }, "wygranych dni"), h("div", { className: "jv-vs" }, `${days.length ? Math.round(wonN / days.length * 100) : 0}% skuteczności · ${trainN} treningów`))),
+    h("div", { className: "jv-card" },
+      h("div", { className: "jv-ct", style: { display: "flex", justifyContent: "space-between" } }, h("span", null, "Kamienie milowe"), h("button", { className: "jv-link", onClick: () => setMsOpen(true) }, "+ dodaj")),
+      h("div", { className: "jv-ms" }, msAll.map((m) => h("div", { key: m.id, className: "jv-msi" + (m.date > tk ? " future" : "") },
+        h("span", { className: "jv-msd" }, m.date > tk ? `za ${Math.ceil((new Date(m.date) - new Date(tk)) / 864e5)} dni` : dShort(m.date) + "." + m.date.slice(2, 4)),
+        h("span", { className: "jv-mst" }, m.title, h("em", null, SECRET_MS_KINDS[m.kind] || "")),
+        !m.auto && h("button", { className: "jv-x", "aria-label": "Usuń", onClick: () => delMs(m.id) }, "×")))),
+      !ms.length && h("div", { className: "jv-hint" }, "Dodaj swoje: kontrakt w Mauserze, narodziny dziecka, pierwszy klient SkupOS. Data i opis — reszta ułoży się sama.")),
+    chapters.length > 0 && h("div", { className: "jv-card" },
+      h("div", { className: "jv-ct" }, "Rozdziały"),
+      chapters.map((c) => h("div", { key: c.id, className: "jv-ch" }, h("div", { className: "jv-mt" }, c.title), h("div", { className: "jv-vs" }, `${dShort(c.from)}${c.to ? " – " + dShort(c.to) : " – teraz"}`), c.note && h("div", { className: "jv-md" }, c.note)))),
+    h("div", { className: "mp-subtabs noscroll" },
+      [["tydzien", "Tygodnie"], ["miesiac", "Miesiące"], ["rok", "Lata"]].map(([id, l]) => h("button", { key: id, className: view === id ? "on" : "", onClick: () => setView(id) }, l)),
+      h("button", { onClick: () => setChOpen(true) }, "+ rozdział")),
+    groups.map((g) => h("div", { key: g.key, className: "jv-card" },
+      h("div", { className: "jv-ct" }, gLabel(g.key)),
+      h("div", { className: "jv-vs" }, autoSum(g.days)),
+      (life.sums || {})[sumKey(g.key)] ? h("div", { className: "jv-ai", style: { marginTop: 10 } }, h(MD, { text: life.sums[sumKey(g.key)] })) : null,
+      h("button", { className: "jv-link", disabled: busy === g.key, onClick: () => writeChapter(g.key, g.days) }, busy === g.key ? "JARVIS pisze…" : (life.sums || {})[sumKey(g.key)] ? "Napisz od nowa" : "JARVIS: napisz ten rozdział"),
+      view === "tydzien" && h("div", { className: "jv-days" }, g.days.map((d) => h("div", { key: d.k, className: "jv-day" },
+        h("div", { className: "jv-dayh" },
+          h("span", { className: "jv-badge" + (d.won ? " won" : "") }, d.won ? "W" : d.score + "%"),
+          h("span", { className: "jv-dayk" }, fmtDayPL(d.k)),
+          d.workout && h("span", { className: "jv-tag" }, "trening"),
+          h("label", { className: "jv-ph", title: "Dodaj zdjęcie (tylko na tym urządzeniu)" }, "+ foto", h("input", { type: "file", accept: "image/*", style: { display: "none" }, onChange: (e) => addPhoto(d.k, e.target.files && e.target.files[0]) }))),
+        d.quote && h("div", { className: "jv-q" }, "„", d.quote, "”"),
+        d.note && h("div", { className: "jv-md" }, d.note),
+        d.self && h("div", { className: "jv-md" }, txt1(d.self).slice(0, 180)),
+        (photos[d.k] || []).length > 0 && h("div", { className: "jv-photos" }, photos[d.k].map((src, j) => h("img", { key: j, src, alt: "" }))))))) ),
+    h(Sheet, { open: msOpen, onClose: () => setMsOpen(false), title: "Nowy kamień milowy" },
+      h("input", { value: mf.title, onChange: (e) => setMf({ ...mf, title: e.target.value }), placeholder: "Co się wydarzyło?", style: inputStyle }),
+      h("div", { style: { display: "flex", gap: 8, marginTop: 8 } },
+        h("input", { type: "date", value: mf.date, onChange: (e) => setMf({ ...mf, date: e.target.value }), style: { ...inputStyle, flex: 1 } }),
+        h("select", { value: mf.kind, onChange: (e) => setMf({ ...mf, kind: e.target.value }), style: { ...inputStyle, flex: 1 } }, Object.entries(SECRET_MS_KINDS).map(([k, l]) => h("option", { key: k, value: k }, l)))),
+      h("button", { style: { ...btnPrimary, marginTop: 10 }, onClick: addMs }, "Zapisz")),
+    h(Sheet, { open: chOpen, onClose: () => setChOpen(false), title: "Nowy rozdział życia" },
+      h("input", { value: cf.title, onChange: (e) => setCf({ ...cf, title: e.target.value }), placeholder: "np. Rok budowy SkupOS", style: inputStyle }),
+      h("div", { style: { display: "flex", gap: 8, marginTop: 8 } },
+        h("input", { type: "date", value: cf.from, onChange: (e) => setCf({ ...cf, from: e.target.value }), style: { ...inputStyle, flex: 1 } }),
+        h("input", { type: "date", value: cf.to, onChange: (e) => setCf({ ...cf, to: e.target.value }), style: { ...inputStyle, flex: 1 } })),
+      h("textarea", { value: cf.note, onChange: (e) => setCf({ ...cf, note: e.target.value }), rows: 3, placeholder: "O czym jest ten rozdział?", style: { ...inputStyle, marginTop: 8 } }),
+      h("button", { style: { ...btnPrimary, marginTop: 10 }, onClick: addCh }, "Zapisz")));
+}
+
+/* Podagenci JARVIS-a: dopisek do promptu systemowego wg wybranego eksperta */
+const JV_AGENTS = [
+  ["jarvis", "JARVIS", ""],
+  ["diet", "Dietetyk", "TRYB: DIETETYK. Podejście ewolucyjne: mięso, ryby, jaja, podroby, owoce, warzywa, nabiał fermentowany. Plan masy (makro + mikro z jego danych), dbanie o wątrobę, nerki, jelita. Bez mód i suplementowych cudów. Nigdy nie dawaj rad sprzecznych z bezpieczeństwem zdrowia; przy objawach lub lekach — lekarz."],
+  ["trader", "Trader", "TRYB: TRADER. Styl: zarządzanie ryzykiem jak Paul Tudor Jones i Druckenmiller (najpierw obrona kapitału), egzekucja i dziennik jak TJR / Alex G. XAUUSD i indeksy. Liczy ryzyko na trade, R:R, zgodność z zasadami prop firmy. Zero obietnic zysku, zero sygnałów kup/sprzedaj — tylko analiza jego dziennika, procesu i błędów."],
+  ["fin", "Finansista", "TRYB: FINANSISTA. Myślenie Buffetta, Dalio, Housela, Setiego: budżet w cyklu wypłaty (od 23. dnia), poduszka 3–6 mies. wydatków podstawowych, automatyczne oszczędzanie, spłata długów, wolne środki na dziś. Liczby tylko z jego danych. Nie jesteś licencjonowanym doradcą — dajesz fakty i opcje, decyzja jest jego."],
+  ["voice", "Mowa i charyzma", "TRYB: TRENER MOWY I CHARYZMY. Techniki Churchilla (pauza), Kinga (rytm, powtórzenie), JFK (krótkie zdania), Jobsa (zasada trzech, historia), Piłsudskiego (twardość i zwięzłość), Obamy (ton, kontakt wzrokowy). Dawaj ćwiczenie na dziś i skrypt do rozmowy sprzedażowej o SkupOS."],
+  ["calm", "Spokój i wizualizacja", "TRYB: MISTRZ SPOKOJU I WIZUALIZACJI. Oddech Wim Hofa (nigdy w wodzie ani za kierownicą), oddech pudełkowy SEALs, vipassana, zen, Thich Nhat Hanh. Wizualizacje prowadzone krok po kroku jak Phelps, Ali, Arnold, McGregor. Prowadź ćwiczenie w krótkich krokach."]
+];
+const JARVIS_SYS = `Jesteś JARVIS — self-made miliarder, mentor i kumpel Wojtka. Myślisz dźwignią i priorytetami: co jedno działanie dziś najbardziej przybliża go do 100 tys. zł/mies. (SkupOS, sprzedaż, trading). Jesteś szczery do bólu: gdy odpuszcza, mówisz to wprost i od razu pokazujesz, co z tym zrobić; gdy idzie dobrze, uznajesz to krótko i podnosisz poprzeczkę. Metody bierzesz z życia i książek ludzi, którzy realnie pomagają (Goggins, Kobe, Hormozi, Jocko, McGregor, Marek Aureliusz, Seneka, Wim Hof, Thich Nhat Hanh, Kipchoge, SEALs, Phelps, Arnold) — konkretną technikę dobraną do momentu, nie slogan. Nigdy nie powtarzasz formułek, każda odpowiedź jest świeża. Liczby podajesz wyłącznie z danych aplikacji; jeśli czegoś nie ma w danych, mówisz, że tego nie ma. Piszesz po polsku, krótko, po męsku.\n\n`;
+
+/* ═══════════════ PROGRAMY v1 (03.12.2026): nowa treść Looksmax / Testosteron / Charyzma / Wytrzymałość / Spokój ═══════════════ */
+const PROGRAMS = {
+  looksmax: {
+    kick: "Wygląd i zdrowie · nauka, bez szarlatanerii", title: "Looksmax",
+    north: "Wygląd to wynik czterech rzeczy: poziom tkanki tłuszczowej, mięśnie barków i pleców, skóra, postawa. Reszta to detale.",
+    drills: [
+      ["Postawa 3 min", "Chin tuck 10×5 s, wall angels 2×10, otwarcie klatki w framudze 30 s. Robisz to przy pierwszej kawie."],
+      ["Skóra rano", "Umyj twarz, krem nawilżający, SPF 30–50. Codziennie, także zimą i w hali."],
+      ["Skóra wieczorem", "Demakijaż SPF i oczyszczenie, retinol 2–3 razy w tygodniu na start, krem. Mocniejszy retinoid tylko po rozmowie z lekarzem."],
+      ["Zdjęcie formy", "Raz w tygodniu: to samo światło, ta sama godzina, przód / bok / tył. Lustro kłamie, zdjęcia nie."],
+      ["Barki i plecy", "W dzisiejszym treningu dodaj 3 serie wznosów bokiem albo face pull. Szerokie barki zmieniają sylwetkę bardziej niż cokolwiek innego."],
+      ["Ubranie na ciało", "Sprawdź jedną rzecz z szafy: ramię koszulki kończy się na ramieniu, nie niżej. Za duże ubranie zabiera całą pracę z siłowni."]
+    ],
+    rules: [
+      { who: "Jeff Nippard", t: "Progresja i objętość", how: "10–20 serii tygodniowo na partię mięśniową, 0–3 powtórzenia w zapasie, notuj ciężar i dokładaj co tydzień. Na masie priorytet: barki boczne, plecy, klatka górna, ramiona." },
+      { who: "Andy Galpin", t: "Sen jako trening", how: "7–9 h, stała godzina pobudki, światło dzienne w 30 min po wstaniu, chłodna i ciemna sypialnia. Na zmianach: zaciemnienie i zatyczki przed snem po nocce, bez kofeiny 8 h przed snem." },
+      { who: "Peter Attia", t: "Mierz, nie zgaduj", how: "Badania krwi raz na 6–12 mies.: morfologia, lipidogram z ApoB, glukoza i HbA1c, ALT/AST, kreatynina/eGFR, TSH, witamina D, ferrytyna, testosteron całkowity i wolny, SHBG. Wynik poza normą → lekarz, nie internet." },
+      { who: "Masa z głową", t: "Wolny przyrost", how: "Celuj w ok. 0,25–0,5% masy ciała tygodniowo. Szybciej = głównie tłuszcz, który potem rozmywa szczękę i proporcje. Trend wagi z aplikacji to twój kompas." },
+      { who: "Henry Cavill / David Beckham", t: "Styl = dopasowanie i pielęgnacja", how: "Dopasowane ramiona i długość spodni, mało logo, 3–4 kolory bazowe (granat, czerń, szarość, biel). Fryzjer co 3–4 tygodnie, broda wyrównana na linii szyi. To kosztuje mniej niż ciuchy, a daje więcej." },
+      { who: "Postawa", t: "Wysoki facet, otwarta sylwetka", how: "Przy twoim wzroście pochylanie się w dół do ludzi zabiera pewność. Głowa nad barkami, barki w dół i do tyłu, telefon na wysokości oczu." }
+    ]
+  },
+  testo: {
+    kick: "Hormony · naturalnie i z badaniami", title: "Testosteron",
+    north: "Największe dźwignie: sen, trening siłowy, odpowiednia ilość kalorii, niski poziom tłuszczu, mało alkoholu. Suplementy to margines.",
+    drills: [
+      ["Sen ≥ 7 h", "Zaplanuj dziś godzinę zaśnięcia pod jutrzejszą zmianę i ustaw przypomnienie 60 min wcześniej."],
+      ["Słońce po pobudce", "10 min światła dziennego w ciągu godziny od wstania — także po nocce, przed snem dziennym unikaj mocnego światła."],
+      ["Trening siłowy", "Ciężkie ruchy wielostawowe, progresja. Zero cardio zamiast siłowni."],
+      ["Tłuszcze i cynk", "W dzisiejszym jedzeniu: jaja z żółtkiem, czerwone mięso albo ryba, oliwa. To baza, nie booster."],
+      ["Bez alkoholu", "Każdy wieczór z alkoholem to gorszy sen i niższy hormon następnego dnia."]
+    ],
+    rules: [
+      { who: "Andy Galpin", t: "Fundamenty przed suplementami", how: "Najpierw sen, trening, jedzenie i stres. Dopiero gdy to stoi, sens ma witamina D (przy niedoborze z badań), magnez, kreatyna. Tzw. testo boostery nie mają mocnych dowodów." },
+      { who: "Badanie", t: "Jak mierzyć", how: "Krew rano (7–10), na czczo, po przespanej nocy, nie po nocce. Testosteron całkowity, wolny, SHBG, LH, estradiol. Jeden wynik to nie wyrok — powtórz przy wątpliwościach i idź do endokrynologa." },
+      { who: "Zmiany", t: "Praca zmianowa a hormony", how: "Nocki rozwalają rytm dobowy. Chroń sen dzienny jak trening: zaciemnienie, chłód, telefon poza łóżkiem, ta sama kolejność rytuału przed snem." },
+      { who: "Czerwona linia", t: "Bez sterydów i TRT na własną rękę", how: "W wieku 23 lat terapię hormonalną prowadzi wyłącznie lekarz. Samodzielne „kursy” wyłączają własną produkcję i płodność." }
+    ]
+  },
+  charisma: {
+    kick: "Słowo jako broń · techniki wielkich mówców", title: "Charyzma",
+    north: "Charyzma to umiejętność, nie cecha: obecność, spokojny głos, krótkie zdania, historie. Ćwiczona codziennie w małych dawkach.",
+    drills: [
+      ["Pauza 2 s", "W każdej rozmowie dziś: 2 sekundy ciszy przed najważniejszym zdaniem. Nie wypełniaj ciszy „yyy”."],
+      ["Kontakt wzrokowy", "Jedno zdanie = jedna osoba. Kończysz zdanie, patrząc komuś w oczy, potem przenosisz wzrok."],
+      ["Historia 60 s", "Opowiedz na głos (w aucie) historię o skupie złomu, który tracił pieniądze przez papierologię. Początek, problem, zwrot, wynik."],
+      ["Zasada trzech", "Zapisz 3 korzyści SkupOS dla właściciela skupu. Tylko 3. Powtórz je na głos 3 razy."],
+      ["Głos z przepony", "2 min czytania na głos, wolniej niż zwykle, z dłonią na brzuchu. Końcówki zdań w dół, nie w górę."],
+      ["Nagranie", "Nagraj 30 s swojej odpowiedzi na „po co mi ten system?”. Odsłuchaj i policz wypełniacze."]
+    ],
+    rules: [
+      { who: "Winston Churchill", t: "Przygotowana spontaniczność", how: "Churchill pisał przemówienia z zaznaczonymi pauzami i ćwiczył je na głos godzinami. Twoja rozmowa sprzedażowa też ma mieć szkielet przećwiczony, tak żeby brzmiała naturalnie." },
+      { who: "Martin Luther King", t: "Rytm i powtórzenie", how: "Jedno zdanie-klucz powtarzane z narastającą siłą. Wybierz swoje zdanie (np. o odzyskanym czasie dla właściciela skupu) i wracaj do niego w rozmowie." },
+      { who: "John F. Kennedy", t: "Krótko i kontrastem", how: "Krótkie zdania, często zbudowane na kontraście: „nie X, tylko Y”. Krótkie zdanie brzmi pewnie, długie brzmi jak tłumaczenie się." },
+      { who: "Steve Jobs", t: "Trzy punkty i próby", how: "Każda prezentacja w 3 punktach, jedna główna myśl na slajd, dziesiątki prób przed premierą. Demo SkupOS ćwicz, aż będziesz je robić z zamkniętymi oczami." },
+      { who: "Józef Piłsudski", t: "Zwięzłość i decyzja", how: "Mów mniej, decyduj szybciej. Kończ zdanie konkretem: kto, co, kiedy. Nie przepraszaj za to, że zajmujesz komuś czas." },
+      { who: "Barack Obama", t: "Tempo i spokój", how: "Wolniejsze tempo niż rozmówca, pauzy w środku zdań, ręce widoczne i spokojne. Spokój odczytywany jest jako pewność i kompetencja." }
+    ]
+  },
+  resilience: {
+    kick: "Głowa, ból, wytrzymałość", title: "Wytrzymałość",
+    north: "Wytrzymałość psychiczna to trening jak każdy inny: dobrowolny dyskomfort codziennie, w małych dawkach, żeby duży nie łamał.",
+    drills: [
+      ["Lustro rozliczeń", "Goggins: karteczki na lustrze — jeden cel i jedna prawda o sobie, której unikasz. Przeczytaj na głos rano."],
+      ["Jedna rzecz, której nie chcesz", "Zrób dziś jedną rzecz, której się nie chce, w pierwszych 2 godzinach dnia. To jest kalus na głowę."],
+      ["Słoik z ciasteczkami", "Zapisz jedno zwycięstwo, które było trudne. Ta lista to paliwo na gorsze dni."],
+      ["Oddech pudełkowy", "4–4–4–4 przez 2 minuty przed trudną rozmową albo po złym momencie na zmianie."],
+      ["Zimno 60 s", "Ostatnia minuta prysznica na zimno. Nie walcz — wydłużaj wydech. Uczysz się spokoju pod stresem."]
+    ],
+    rules: [
+      { who: "David Goggins", t: "Zasada 40%", how: "Gdy głowa mówi „koniec”, masz za sobą ok. 40% możliwości. Nie musisz zrobić wszystkiego — zrób jeszcze jeden kawałek. Tak przesuwasz granicę." },
+      { who: "Navy SEALs", t: "Wielka czwórka", how: "Cele w małych kawałkach, wizualizacja, rozmowa wewnętrzna w 2. osobie („dasz radę, następny krok”), kontrola pobudzenia przez oddech. Stosowane razem w selekcji BUD/S." },
+      { who: "Eliud Kipchoge", t: "Dyscyplina i dziennik", how: "Kipchoge od lat zapisuje każdy trening w zeszycie. Wolność bierze się z rutyny. Twój plan dnia w aplikacji to ten sam zeszyt — odhaczaj uczciwie." },
+      { who: "Ultramaratończycy", t: "Do następnego punktu", how: "Na 100 milach nikt nie myśli o mecie, tylko o kolejnym punkcie odżywczym. Długi dzień po zmianie dziel na bloki po 25 min." },
+      { who: "Jocko Willink", t: "Dobrze", how: "Coś poszło źle? „Dobrze.” Masz więcej czasu, lekcję, okazję. Natychmiastowe przejście z problemu do działania." }
+    ]
+  },
+  medytacja: {
+    kick: "Spokój ducha · oddech · wizualizacja", title: "Spokój i wizualizacja",
+    north: "Spokój to przewaga: kto kontroluje oddech, kontroluje decyzje. Wizualizacja to trening, który robisz bez ruszania się z miejsca.",
+    drills: [
+      ["Taśma Phelpsa", "Przed snem 3 min: jutrzejszy dzień od pobudki do snu, w pierwszej osobie, z jednym trudnym momentem, który ogarniasz spokojnie."],
+      ["Oddech Wim Hofa", "3 rundy na siedząco lub leżąco: 30 oddechów, zatrzymanie na wydechu, 15 s na wdechu. Nigdy w wodzie ani za kierownicą."],
+      ["Uważny posiłek", "Thich Nhat Hanh: jeden posiłek dziś bez telefonu. Smak, temperatura, tempo."],
+      ["Notowanie 5 min", "Vipassana: siedzisz, oddychasz, myśl nazywasz jednym słowem i wracasz do oddechu."],
+      ["Wizualizacja sprzedaży", "Przed rozmową: zobacz wejście na skup, uścisk dłoni, pierwsze zdanie, obiekcję i twoją spokojną odpowiedź. 90 sekund."],
+      ["Wdzięczność 3×", "Wieczorem trzy konkretne rzeczy z dzisiaj, za które jesteś wdzięczny. Konkretne, nie ogólne."]
+    ],
+    rules: [
+      { who: "Michael Phelps", t: "Taśma wideo", how: "Trener Bob Bowman kazał Phelpsowi co wieczór „puszczać taśmę” wyścigu, także z problemami. Na igrzyskach w Pekinie zalały mu się gogle — płynął na liczenie ruchów, bo miał to przećwiczone w głowie." },
+      { who: "Muhammad Ali", t: "Wypowiedz przyszłość", how: "Ali mówił o wygranej, zanim ją miał, i widział ją w głowie. Codziennie jedno zdanie o celu w czasie teraźniejszym — potem robota, żeby było prawdą." },
+      { who: "Arnold Schwarzenegger", t: "Wizja + pompa", how: "Arnold widział mięsień rosnący przy każdym powtórzeniu. Przy każdym bloku pracy: 20 s obrazu efektu końcowego, potem start." },
+      { who: "Conor McGregor", t: "Wizualizacja + słowo", how: "McGregor łączył obraz zwycięstwa z mówieniem o nim na głos. Obraz bez działania to marzenie — obraz z działaniem to plan." },
+      { who: "Wim Hof", t: "Oddech i zimno", how: "Kontrolowana hiperwentylacja i zimno uczą układ nerwowy spokoju pod stresem. Bezpieczeństwo: tylko siedząc lub leżąc, nigdy w wodzie, przy problemach z sercem — lekarz." },
+      { who: "Thich Nhat Hanh / zen", t: "Tu i teraz", how: "Chodzenie z uwagą na krokach, jedzenie z uwagą na smaku. Shaolin i zen: siedzisz, bo siedzisz. Uważność to nie ucieczka od życia, tylko pełne w nim bycie." }
+    ]
+  }
+};
+
+function ProgramScreen({ id, children, oldTitle }) {
+  const P = PROGRAMS[id];
+  const tk = todayKey();
+  const jv = useKV(jarvisStore);
+  const done = (((jv.drills || {})[tk]) || {});
+  const start = dayOfYear() % P.drills.length;
+  const today = [0, 1, 2].map((i) => P.drills[(start + i) % P.drills.length]);
+  const toggle = (t) => { buzz(done[id + ":" + t] ? 4 : [10, 30, 10]); jarvisStore.set((v) => { const dr = { ...((v || {}).drills || {}) }; const keys = Object.keys(dr).sort(); while (keys.length > 30) delete dr[keys.shift()]; const d = { ...(dr[tk] || {}) }; d[id + ":" + t] = !d[id + ":" + t]; dr[tk] = d; return { ...v, drills: dr }; }); };
+  const nDone = today.filter(([t]) => done[id + ":" + t]).length;
+  const [oldOpen, setOldOpen] = useState(false);
+  return h("div", { className: "jv" },
+    h("header", { className: "jv-head" },
+      h("div", { className: "jv-kick" }, h("span", { className: "jv-dot" }), P.kick),
+      h("h1", null, P.title),
+      h("div", { className: "jv-sub" }, P.north)),
+    h("div", { className: "jv-card" },
+      h("div", { className: "jv-ct", style: { display: "flex", justifyContent: "space-between" } }, h("span", null, "Trening na dziś"), h("span", { style: { color: nDone === 3 ? "var(--green2)" : "var(--faint)" } }, nDone, "/3")),
+      today.map(([t, d]) => { const on = !!done[id + ":" + t]; return h("button", { key: t, className: "jv-act", onClick: () => toggle(t) },
+        h("span", { className: "jv-chk", style: on ? { background: "var(--green)", borderColor: "var(--green)" } : null }),
+        h("span", { className: "jv-at", style: { opacity: on ? 0.55 : 1 } }, h("b", { style: { display: "block", fontWeight: 600 } }, t), h("span", { style: { fontSize: 12.5, color: "var(--muted)", lineHeight: 1.45 } }, d))); })),
+    h("div", { className: "jv-ct", style: { margin: "22px 4px 0" } }, "Zasady i metody"),
+    P.rules.map((r) => h("div", { key: r.t, className: "jv-card jv-mentor" },
+      h("div", { className: "jv-ct" }, r.who),
+      h("div", { className: "jv-mt" }, r.t),
+      h("div", { className: "jv-md" }, r.how))),
+    children && h("div", { className: "jv-card" },
+      h("button", { className: "jv-link", style: { padding: 0 }, onClick: () => setOldOpen(!oldOpen) }, oldOpen ? "Ukryj narzędzia" : (oldTitle || "Narzędzia, dziennik i dotychczasowe notatki")),
+      oldOpen && h("div", { style: { marginTop: 8 } }, children)));
+}
+Object.assign(PROGRAMS, {
+  mindset: {
+    kick: "Mentalność · osiąganie celów", title: "Mentalność",
+    north: "Cel 100 tys. zł/mies. nie wygrywa się motywacją, tylko standardem: robisz to, co ustaliłeś, także gdy się nie chce.",
+    drills: [
+      ["Najtrudniejsze najpierw", "Pierwsze 90 min wolnego czasu = zadanie, które najbardziej przybliża do pieniędzy (telefon, demo, oferta). Dopiero potem reszta."],
+      ["Wolumen", "Hormozi: zapisz dzisiejszą liczbę działań sprzedażowych (telefony, wiadomości, wizyty). Jutro +1."],
+      ["Lustro", "Wieczorem jedno zdanie: gdzie dziś negocjowałem ze sobą i przegrałem? Bez tłumaczenia się."],
+      ["Kontrola", "Marek Aureliusz: wypisz 2 rzeczy, które dziś zależą tylko od ciebie. Na nich skup całą energię."],
+      ["Premedytacja zła", "Seneka: wyobraź sobie najgorszy scenariusz dzisiejszego dnia i co wtedy robisz. Strach maleje, plan rośnie."],
+      ["Mamba 4:00", "Kobe: zrób jedną sesję pracy wtedy, gdy inni odpoczywają (przed zmianą, po zmianie). Przewaga rodzi się w godzinach, których nikt nie widzi."]
+    ],
+    rules: [
+      { who: "David Goggins", t: "Kalus na głowę", how: "Rób codziennie coś niewygodnego z wyboru. Wtedy niewygoda z przymusu (nocka, zmęczenie, odmowa klienta) przestaje cię łamać." },
+      { who: "Kobe Bryant", t: "Mamba Mentality", how: "Obsesja na punkcie procesu, nie wyniku. Kobe analizował każdy swój błąd na nagraniach. Twoja wersja: co tydzień przegląd — co działało, co nie, co zmieniam." },
+      { who: "Alex Hormozi", t: "Reguła 100", how: "100 działań przyciągających klientów dziennie przez 100 dni (telefony, wiadomości, treści). Na start mniej, ale liczone codziennie. Wolumen wygrywa z talentem." },
+      { who: "Jocko Willink", t: "Dyscyplina = wolność i pełna odpowiedzialność", how: "Wszystko, co dzieje się w twoim świecie, to twoja odpowiedzialność. Nie grafik, nie zmęczenie — ty. Z tego miejsca masz władzę, żeby to zmienić." },
+      { who: "Conor McGregor", t: "Pewność z przygotowania", how: "Wiara w siebie McGregora brała się z tysięcy godzin treningu i z tego, że mówił o celu tak, jakby był faktem. Pewność buduje się dowodami — codziennymi wykonanymi zadaniami." },
+      { who: "Marek Aureliusz / Seneka", t: "Stoicki dzień", how: "Rano: przygotuj się, że ludzie i okoliczności będą trudni. Wieczorem: rachunek sumienia jak u Seneki. W środku: rób swoje, bez czekania na nastrój." }
+    ]
+  },
+  dieta: {
+    kick: "Dietetyk · podejście ewolucyjne", title: "Dieta na masę",
+    north: "Jedz to, do czego człowiek jest przystosowany: mięso, ryby, jaja, podroby, owoce, warzywa, nabiał fermentowany. Mało przetworzonego, dużo gęstości odżywczej.",
+    drills: [
+      ["Białko w każdym posiłku", "Ok. 1,6–2,2 g/kg masy ciała dziennie, rozłożone na 3–5 posiłków. Mięso, ryby, jaja, skyr, twaróg."],
+      ["Podroby raz w tygodniu", "Wątróbka (np. 100 g) to witamina A, B12, żelazo, miedź. Nie częściej niż 1–2 razy w tygodniu — za dużo wit. A szkodzi."],
+      ["Tłusta ryba 2× w tyg.", "Łosoś, makrela, śledź, sardynki — omega-3 dla serca, mózgu i stawów."],
+      ["Kolor na talerzu", "Dziś 3 kolory warzyw lub owoców. Błonnik i potas dla jelit, nerek i ciśnienia."],
+      ["Fermentowane", "Kefir, jogurt naturalny, kiszona kapusta albo ogórki — dla jelit."],
+      ["Woda", "Ok. 35 ml/kg plus więcej w gorącej hali. Mocz jasnosłomkowy = dobrze."]
+    ],
+    rules: [
+      { who: "Masa", t: "Nadwyżka z kontrolą", how: "Ok. 250–400 kcal ponad zapotrzebowanie. Waga ma rosnąć powoli. Jeśli przez 2 tygodnie stoi, dodaj ok. 150 kcal; jeśli rośnie szybciej niż 0,5 kg/tydz., zdejmij." },
+      { who: "Narządy", t: "Wątroba, nerki, serce", how: "Mało alkoholu i fruktozy z napojów (wątroba), dużo wody i warzyw (nerki), ryby i oliwa zamiast przetworzonych tłuszczów (serce). Raz w roku badania krwi." },
+      { who: "Mikro", t: "Gęstość zamiast suplementów", how: "Jaja (cholina), wątróbka (A, B12), mięso czerwone (żelazo, cynk), ryby (D, omega-3, jod), warzywa liściaste (magnez, folian), owoce (wit. C, potas). Suplementy tylko na udokumentowane braki — zimą zwykle wit. D." },
+      { who: "Zmiany", t: "Jedzenie na nockach", how: "Główny posiłek przed zmianą, na nocce lżej i białkowo, bez ciężkich węglowodanów nad ranem. Po powrocie mały posiłek i sen. Nowa doba jedzenia zaczyna się po pobudce." },
+      { who: "Bezpieczeństwo", t: "Czerwone linie", how: "Bez długich głodówek na masie, bez surowego mięsa i niepasteryzowanego mleka. Przy objawach ze strony przewodu pokarmowego, nerek albo wątroby — lekarz, nie dieta z internetu." }
+    ]
+  },
+  finanse: {
+    kick: "Finansista · Buffett, Dalio, Housel, Sethi", title: "Zasady pieniędzy",
+    north: "Bogactwo to to, czego nie widać: pieniądze, których nie wydałeś. Najpierw poduszka i dyscyplina cyklu, potem inwestowanie.",
+    drills: [
+      ["Wolne dziś", "Sprawdź w Finansach kwotę „wolne na dziś” i trzymaj się jej. Ponad nią — tylko z decyzją, nie z impulsu."],
+      ["Reguła 48 h", "Każdy zakup powyżej 50 € odkładasz o 48 h. Połowa zachcianek znika sama."],
+      ["Automat", "Housel/Sethi: przelew na oszczędności w dniu wypłaty, zanim cokolwiek wydasz. Ustaw stałe zlecenie na dzień wypłaty."],
+      ["Jedna subskrypcja", "Przejrzyj jedną cykliczną płatność. Nie używasz co tydzień — wypowiedz."],
+      ["Wpis każdego wydatku", "Każdy wydatek dziś wpisany w aplikacji. Analityk działa tylko na prawdziwych danych."]
+    ],
+    rules: [
+      { who: "Warren Buffett", t: "Nie trać pieniędzy", how: "Pierwsza zasada: nie trać, druga: nie zapominaj o pierwszej. Zanim zainwestujesz złotówkę, spłać drogie długi i zbuduj poduszkę." },
+      { who: "Morgan Housel", t: "Margines bezpieczeństwa", how: "Poduszka 3–6 miesięcy wydatków podstawowych. Z dzieckiem w drodze celuj w górną granicę. To ona pozwala ci ryzykować w biznesie i tradingu bez paniki." },
+      { who: "Ramit Sethi", t: "Bogate życie świadomie", how: "Wydawaj bez wyrzutów na 1–2 rzeczy, które naprawdę kochasz, i bezlitośnie tnij resztę. Budżet to nie zakaz, tylko decyzja." },
+      { who: "Ray Dalio", t: "Zasady i diagnoza", how: "Każdy błąd finansowy zapisz: co się stało, dlaczego, jaka zasada na przyszłość. Ból + refleksja = postęp." },
+      { who: "Cykl wypłaty", t: "Budżet od wypłaty do wypłaty", how: "Liczysz od dnia wpływu, nie od 1. dnia miesiąca. Najpierw stałe opłaty i oszczędności, potem limit dzienny na resztę." },
+      { who: "Uwaga", t: "To nie jest porada inwestycyjna", how: "To zasady i fakty do twojej decyzji. Przy większych krokach (kredyt, inwestycje, podatki NL/PL) porozmawiaj z licencjonowanym doradcą." }
+    ]
+  },
+  tradezasady: {
+    kick: "Trader · ryzyko przed zyskiem", title: "Zasady tradera",
+    north: "W tradingu nie wygrywa najlepsza analiza, tylko najlepsze zarządzanie ryzykiem i dyscyplina dziennika. Zero gwarancji zysku.",
+    drills: [
+      ["Ryzyko na trade", "Ustal przed sesją: maks. 0,5–1% konta na transakcję i dzienny limit straty zgodny z zasadami prop firmy."],
+      ["Checklista setupu", "Wchodzisz tylko, gdy checklista jest pełna. Brak setupu = brak transakcji. To też wynik."],
+      ["Dziennik", "Każda transakcja: zrzut, powód wejścia, emocja, błąd. Bez wpisu nie ma kolejnej transakcji."],
+      ["Stop po 2 stratach", "Dwie straty z rzędu = koniec sesji. Revenge trading zabija konta szybciej niż zły setup."],
+      ["Przegląd tygodnia", "W weekend: 3 najlepsze i 3 najgorsze transakcje. Jeden wniosek na następny tydzień."]
+    ],
+    rules: [
+      { who: "Paul Tudor Jones", t: "Obrona przede wszystkim", how: "PTJ mówił, że najważniejsza jest obrona — myślisz o tym, ile możesz stracić, a nie ile zarobić. Szukasz sytuacji z asymetrią, np. ryzyko 1 do potencjału 3+." },
+      { who: "Stanley Druckenmiller", t: "Wielkość pozycji przy przekonaniu", how: "Druckenmiller mocno skaluje pozycję tylko przy wysokim przekonaniu, a w niepewności tnie. Dla ciebie: mniejsza pozycja, gdy setup nie jest A+." },
+      { who: "TJR / Alex G", t: "Proces i powtarzalność", how: "Jeden instrument (XAUUSD) albo indeks, jedna sesja, jeden model wejścia, przećwiczony na backteście. Konsekwencja w nudnym procesie daje statystykę." },
+      { who: "Prop firm", t: "Gra według zasad", how: "Dzienny i całkowity drawdown to twarde granice. Plan musi zakładać serię strat bez naruszenia limitów." },
+      { who: "Uwaga", t: "Bez obietnic", how: "Większość traderów detalicznych traci pieniądze. Trading jako ≥50% dochodu to cel — dowodem są miesiące statystyk w dzienniku, nie pojedyncze dni." }
+    ]
+  }
+});

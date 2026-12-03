@@ -1,6 +1,6 @@
 # MasterPlan → JARVIS — postęp przebudowy
 
-Ostatnia aktualizacja: 03.12.2026 (sesja nocna)
+Ostatnia aktualizacja: 03.12.2026 (sesja dzienna: Plan dnia = pilot)
 
 ## Zasady
 - Nowa wersja powstaje w `next/` (obok produkcji). Główny adres bez zmian, dopóki `next/` nie przejdzie testów.
@@ -22,3 +22,10 @@ Ostatnia aktualizacja: 03.12.2026 (sesja nocna)
 2. Przebudowa wizualna ekranów Ciało / Kasa / Głowa na komponenty `jv-*`.
 3. Klucz AI po stronie serwera (Supabase Edge Function + Secret) zamiast klucza w przeglądarce.
 4. Czat głosowy — dopiero po teście Web Speech API w Safari na iOS 18.
+
+## Sesja dzienna 03.12 — Plan dnia jako pilot
+Decyzje: pasek Dziś · Plan · Treningi · Kasa · Szuflada; Treningi = siłownia, Wim Hof/spokój, mentalność, wytrzymałość, charyzma i głos, czytanie; rytm tygodnia automatyczny (realny zestaw); oś pionowa; Zrobione = 1 stuknięcie + opcjonalna notatka; wdrożenie od razu na główny adres (poprzednia wersja w old/).
+- [x] v127 Krok 1: karta TERAZ (stuknięcie wiersza), kwadrat 44 px odhacza bez otwierania, linia „teraz”, bieżący blok podświetlony, zrobione zwinięte, posiłek = 3 wyraźne przyciski, notatki w nowym polu `tn` dnia, naprawa przycisku „Wstałem” (pora snu po północy zapisana jako >1440).
+- [ ] Krok 2: ekran Dziś
+- [ ] Krok 3: nawigacja + rytm tygodnia
+- [ ] Krok 4: spójny wygląd szuflad, testy GOTOWE
