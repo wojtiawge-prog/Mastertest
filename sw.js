@@ -1,4 +1,4 @@
-const CACHE = "masterplan-v125";
+const CACHE = "masterplan-v126";
 const SHELL = ["./", "./index.html", "./app.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -24,7 +24,7 @@ self.addEventListener("fetch", e => {
 self.addEventListener("push", e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { try { d = { body: e.data.text() }; } catch (e2) {} }
-  const title = d.title || "Druga Głowa 🧠";
+  const title = d.title || "JARVIS";
   const body = d.body || "Raport dnia czeka — otwórz i zobacz, na czym się dziś skupić.";
   e.waitUntil(self.registration.showNotification(title, {
     body, icon: "./icon-192.png", badge: "./icon-192.png", tag: "mp-briefing",
