@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from "react";
-import { Flame, Check, Plus, X, Dumbbell, Wallet, ListTodo, Sun, Pill, Timer as TimerIcon, ChevronRight, ChevronLeft, Trash2, ArrowRightLeft, Pause, Play, RotateCcw, Minus, TrendingUp, Target, MoreHorizontal, Coffee, Moon, Zap, PiggyBank, Pencil, Star, CalendarDays, BarChart3, Coins, AlertTriangle, Settings, Bell, Quote, Sparkles, ArrowDownToLine, Lightbulb, Apple, Beef, Wheat, Droplet, ShoppingCart, Store, Carrot, Utensils, History as HistoryIcon, LayoutList, LayoutGrid } from "lucide-react";
+import { Flame, Check, Plus, X, Dumbbell, Wallet, ListTodo, Sun, Pill, Timer as TimerIcon, ChevronRight, ChevronLeft, Trash2, ArrowRightLeft, Pause, Play, RotateCcw, Minus, TrendingUp, Target, MoreHorizontal, Coffee, Moon, Zap, PiggyBank, Pencil, Star, CalendarDays, BarChart3, Coins, AlertTriangle, Settings, Bell, Quote, Sparkles, ArrowDownToLine, Lightbulb, Apple, Beef, Wheat, Droplet, ShoppingCart, Store, Carrot, Utensils, History as HistoryIcon, LayoutList, LayoutGrid, Briefcase, Repeat } from "lucide-react";
 /* ───────────────────────── storage (persists across sessions) ───────────────────────── */
 const mem = new Map();
 const store = {
@@ -1797,6 +1797,7 @@ export default function App() {
                     React.createElement("div", { style: { fontFamily: "var(--display)", fontWeight: 800, fontSize: 26, letterSpacing: "-.03em" } }, "MASTER PLAN"),
                     React.createElement("div", { style: { color: "var(--muted)", marginTop: 8, fontSize: 13 } }, "\u0141adowanie\u2026")))));
     }
+    applyNav(profile && profile.nav);
     const NAV = SECTIONS;
     const curSec = sectionOf(tab);
     return (React.createElement("div", { style: rootBase },
@@ -1810,7 +1811,7 @@ export default function App() {
                 React.createElement(SubTabs, { tab, setTab }),
                 tab === "dzis" && React.createElement(DzisView, { events, tasks, setTasks, daily, setDayFor, day, finance, diet, setTab, onAdd: () => { buzz(8); setQaOpen(true); }, onReport: () => setRepOpen(true) }),
                 tab === "treningi" && React.createElement(TreningiView, { events, daily, day, profile, setProfile, setTab }),
-                tab === "szuflada" && React.createElement(SzufladaView, { setTab }),
+                tab === "szuflada" && React.createElement(SzufladaView, { setTab, profile, setProfile }),
                 tab === "polacz" && React.createElement(PolaczView, { events, setTab, setToast }),
                 tab === "jarvis" && React.createElement(JarvisBrief, { events, tasks, setTasks, daily, habits, finance, profile, setTab, setDayFor }),
                 tab === "historia" && React.createElement(Historia, { events, tasks, daily, habits, finance, profile }),
@@ -1904,7 +1905,7 @@ export default function App() {
             repOpen && React.createElement(SelfReportModal, { k: evKeyNow(), onClose: () => setRepOpen(false), onSaved: () => setDayFor(evKeyNow(), (d) => ({ ...d, rt: { ...(d.rt || {}), b: { ...((d.rt || {}).b || {}), rep: true } } })) }),
             React.createElement(CmdK, { open: kOpen, onClose: () => setKOpen(false), setTab }),
             blkOpen && React.createElement(BlockScreen, { events: events || [], tasks, setTasks, daily, setDayFor, habits, onClose: () => { setBlkOpen(false); try { history.replaceState(null, "", window.location.pathname); } catch (e) { } } }),
-            React.createElement("nav", { className: "mp-nav" },
+            React.createElement("nav", { className: "mp-nav", style: { "--navn": NAV.length } },
                 React.createElement("button", { className: "mp-cmdk-btn", onClick: () => setKOpen(true) }, React.createElement(Sparkles, { size: 16 }), React.createElement("span", null, "Szukaj"), React.createElement("kbd", null, "Ctrl K")),
                 NAV.map((n, idx) => {
                 const Ic = n.icon;
@@ -1916,17 +1917,26 @@ export default function App() {
             })))));
 }
 /* ═══════════════ REDESIGN v2 (30.11.2026): sekcje, Dziś (wynik dnia), Sen, szybkie dodawanie, Ctrl+K ═══════════════ */
-const SECTIONS = [
-  { id: "dzis", label: "Dziś", icon: Sun, tabs: [["dzis", "Dziś"]] },
-  { id: "home", label: "Plan", icon: LayoutList, tabs: [["plan", "Plan dnia"], ["tasks", "Zadania"]] },
-  { id: "trening", label: "Treningi", icon: Flame, tabs: [["treningi", "Wszystkie"], ["train", "Siłownia"], ["medytacja", "Spokój"], ["mindset", "Mentalność"], ["resilience", "Wytrzymałość"], ["charisma", "Charyzma"], ["glos", "Głos"], ["books", "Czytanie"]] },
-  { id: "kasa", label: "Kasa", icon: Wallet, tabs: [["money", "Finanse"]] },
-  { id: "all", label: "Szuflada", icon: LayoutGrid, tabs: [["szuflada", "Szuflada"]] },
+/* Pasek nawigacji z wyborem i kolejnością (03.12.2026) — profile.nav = lista id z katalogu; Szuflada zawsze ostatnia */
+const NAV_CATALOG = [
+  { id: "dzis", label: "Dziś", icon: Sun, tabs: [["dzis", "Dziś"]], hint: "co teraz, następne, 3 liczby dnia" },
+  { id: "home", label: "Plan", icon: LayoutList, tabs: [["plan", "Plan dnia"], ["tasks", "Zadania"]], hint: "oś dnia i zadania" },
+  { id: "cialo", label: "Ciało", icon: Utensils, tabs: [["diet", "Jedzenie"], ["sleep", "Sen"], ["health", "Pomiary"], ["looksmax", "Wygląd"], ["testo", "Testosteron"], ["dieta", "Zasady diety"]], hint: "dodaj posiłek, ile kcal brakuje, sen" },
+  { id: "trening", label: "Treningi", icon: Flame, tabs: [["treningi", "Wszystkie"], ["train", "Siłownia"], ["medytacja", "Spokój"], ["mindset", "Mentalność"], ["resilience", "Wytrzymałość"], ["charisma", "Charyzma"], ["glos", "Głos"], ["books", "Czytanie"]], hint: "siłownia, Wim Hof, głowa, mowa, czytanie" },
+  { id: "kasa", label: "Kasa", icon: Wallet, tabs: [["money", "Finanse"], ["finanse", "Zasady"], ["brama", "Brama"]], hint: "wydatki, budżet, ile możesz dziś wydać" },
+  { id: "biznes", label: "Biznes", icon: Briefcase, tabs: [["cel", "SkupOS"], ["saas", "Lejek"], ["bizplan", "BiznesPlan"], ["trade", "Trading"], ["tradezasady", "Zasady tradera"]], hint: "SkupOS, lejek, trading" },
+  { id: "org", label: "Nawyki", icon: Repeat, tabs: [["habits", "Nawyki"], ["review", "Przegląd"], ["cal", "Kalendarz"]], hint: "nawyki, suple, przegląd tygodnia" },
 ];
+const NAV_DEFAULT = ["dzis", "home", "cialo", "trening", "kasa"];
+const NAV_MAX = 5;
+const NAV_DRAWER = { id: "all", label: "Szuflada", icon: LayoutGrid, tabs: [["szuflada", "Szuflada"]] };
+let SECTIONS = [...NAV_CATALOG.filter((c) => NAV_DEFAULT.includes(c.id)), NAV_DRAWER];
+const navIds = (ids) => { const ok = []; (Array.isArray(ids) ? ids : NAV_DEFAULT).forEach((id) => { if (!ok.includes(id) && NAV_CATALOG.some((c) => c.id === id)) ok.push(id); }); return (ok.length ? ok : NAV_DEFAULT).slice(0, NAV_MAX); };
+function applyNav(ids) { SECTIONS = [...navIds(ids).map((id) => NAV_CATALOG.find((c) => c.id === id)), NAV_DRAWER]; SECTION_TABS = SECTIONS.flatMap((s2) => s2.tabs.map(([id]) => id)); }
 /* jeden poziom zakładek — bez podgrup (03.12.2026) */
 const TAB_GROUPS = {};
 const groupOf = (tab) => Object.keys(TAB_GROUPS).find((g) => TAB_GROUPS[g].some(([id]) => id === tab)) || null;
-const SECTION_TABS = [...SECTIONS.flatMap((s) => s.tabs.map(([id]) => id)), ...Object.values(TAB_GROUPS).flatMap((g) => g.map(([id]) => id))];
+let SECTION_TABS = [...SECTIONS.flatMap((s) => s.tabs.map(([id]) => id)), ...Object.values(TAB_GROUPS).flatMap((g) => g.map(([id]) => id))];
 const sectionOf = (tab) => { const t = groupOf(tab) || tab; return (SECTIONS.find((s) => s.tabs.some(([id]) => id === t)) || SECTIONS[SECTIONS.length - 1]).id; };
 /* poza menu, dostępne przez Szukaj (Ctrl+K) */
 const EXTRA_TABS = [["aitools", "Narzędzia AI"], ["resilience", "Reset głowy"], ["cel", "SkupOS"], ["saas", "Lejek i MRR"], ["bizplan", "BiznesPlan"], ["trade", "Trading"], ["tradezasady", "Zasady tradera"], ["home", "Wynik dnia"], ["cal", "Kalendarz"], ["habits", "Nawyki"], ["review", "Przegląd tygodnia"], ["diet", "Żywienie"], ["dieta", "Zasady diety"], ["sleep", "Sen"], ["health", "Zdrowie i pomiary"], ["looksmax", "Wygląd"], ["testo", "Testosteron"], ["finanse", "Zasady pieniędzy"], ["brama", "Brama wyjścia"], ["jarvis", "JARVIS"], ["ai", "Rozmowa z JARVIS"], ["historia", "Historia życia"], ["alarms", "Alarmy"], ["shifts", "Zmiany"], ["devpath", "Ścieżka rozwoju"], ["polacz", "Telefon i laptop: powiadomienia, kalendarz, alarmy"]];
@@ -2819,13 +2829,43 @@ const DRAWER = [
   ["Rzadko", [["jarvis", "⚡", "JARVIS: odprawa"], ["ai", "\u{1F4AC}", "JARVIS: rozmowa"], ["historia", "\u{1F4D6}", "Historia życia"], ["rozwoj", "\u{1F5C2}️", "Stary spis sekcji"], ["aitools", "\u{1F916}", "Narzędzia AI"]]],
 ];
 const DRAWER_IDS = DRAWER.flatMap(([, it]) => it.map(([id]) => id));
-function SzufladaView({ setTab }) {
+function NavEditor({ profile, setProfile, onClose }) {
+  const cur = navIds(profile && profile.nav);
+  const [sel, setSel] = useState(cur);
+  const [msg, setMsg] = useState("");
+  const order = [...sel, ...NAV_CATALOG.map((c) => c.id).filter((id) => !sel.includes(id))];
+  const toggle = (id) => { setMsg(""); if (sel.includes(id)) { if (sel.length <= 1) return; setSel(sel.filter((x) => x !== id)); } else { if (sel.length >= NAV_MAX) { setMsg(`Maks. ${NAV_MAX} na pasku + Szuflada. Najpierw wyłącz coś mniej ważnego.`); return; } setSel([...sel, id]); } buzz(5); };
+  const move = (id, d) => { const i = sel.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= sel.length) return; const n = [...sel]; [n[i], n[j]] = [n[j], n[i]]; setSel(n); buzz(5); };
+  const save = () => { setProfile((p) => ({ ...p, nav: sel })); buzz(12); onClose(); };
+  const sq = { width: 44, height: 44, borderRadius: 12, border: "1px solid var(--line2)", background: "var(--surface2)", color: "var(--text)", fontSize: 17, cursor: "pointer", flexShrink: 0 };
+  return React.createElement(Sheet, { open: true, onClose, title: "Twój pasek" },
+    React.createElement("div", { style: { fontSize: 13.5, color: "var(--muted)", lineHeight: 1.45, marginBottom: 10 } }, `Kolejność = priorytet: pierwsze miejsce to to, czego używasz najczęściej (na telefonie od lewej). Maks. ${NAV_MAX} + Szuflada, która trzyma resztę.`),
+    order.map((id) => { const c = NAV_CATALOG.find((x) => x.id === id); const on = sel.includes(id); const i = sel.indexOf(id); const Ic = c.icon;
+      return React.createElement("div", { key: id, style: { display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderBottom: "1px solid var(--line)", opacity: on ? 1 : 0.6 } },
+        React.createElement("button", { onClick: () => toggle(id), "aria-label": on ? "Usuń z paska" : "Dodaj do paska", className: "tz-chk" + (on ? " on" : ""), style: { margin: 0 } }, React.createElement("i", null, on ? "\u2713" : "")),
+        React.createElement("div", { style: { width: 30, display: "grid", placeItems: "center", color: on ? "var(--green2)" : "var(--faint)" } }, React.createElement(Ic, { size: 20 })),
+        React.createElement("div", { style: { flex: 1, minWidth: 0 } },
+          React.createElement("div", { style: { fontWeight: 750, fontSize: 15 } }, on ? `${i + 1}. ${c.label}` : c.label),
+          React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, c.hint)),
+        on && React.createElement("button", { onClick: () => move(id, -1), disabled: i === 0, "aria-label": "Wyżej", style: { ...sq, opacity: i === 0 ? 0.3 : 1 } }, "\u2191"),
+        on && React.createElement("button", { onClick: () => move(id, 1), disabled: i === sel.length - 1, "aria-label": "Niżej", style: { ...sq, opacity: i === sel.length - 1 ? 0.3 : 1 } }, "\u2193")); }),
+    React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10, padding: "12px 0", color: "var(--faint)", fontSize: 13.5 } }, React.createElement(LayoutGrid, { size: 18 }), "Szuflada: zawsze na końcu"),
+    msg && React.createElement("div", { style: { fontSize: 13, color: "var(--amber)", marginBottom: 8 } }, msg),
+    React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 6 } },
+      React.createElement("button", { onClick: () => setSel(NAV_DEFAULT), style: { flex: 1, height: 50, borderRadius: 14, border: "1px solid var(--line2)", background: "var(--surface2)", color: "var(--text)", fontWeight: 700, cursor: "pointer" } }, "Domyślne"),
+      React.createElement("button", { onClick: save, style: { flex: 2, height: 50, borderRadius: 14, border: "none", background: "var(--green)", color: "#04130c", fontWeight: 800, fontSize: 16, cursor: "pointer" } }, "Zapisz pasek")));
+}
+function SzufladaView({ setTab, profile, setProfile }) {
   const [q, setQ] = useState("");
+  const [navEd, setNavEd] = useState(false);
   const qq = q.trim().toLowerCase();
   const extra = [["Treningi", [["treningi", "\u{1F525}", "Treningi"], ["train", "\u{1F3CB}️", "Siłownia"], ["medytacja", "\u{1F32C}️", "Wim Hof i spokój"], ["mindset", "\u{1F9E0}", "Mentalność"], ["resilience", "\u{1FAA8}", "Wytrzymałość"], ["charisma", "\u{1F5E3}️", "Charyzma"], ["glos", "\u{1F399}️", "Głos"], ["books", "\u{1F4DA}", "Książki"]]], ["Pasek", [["dzis", "☀️", "Dziś"], ["plan", "\u{1F5D3}️", "Plan dnia"], ["money", "\u{1F4B6}", "Finanse"]]]];
   const groups = (qq ? [...DRAWER, ...extra] : DRAWER).map(([g, it]) => [g, it.filter(([id, e, l]) => !qq || (l + " " + g).toLowerCase().includes(qq))]).filter(([, it]) => it.length);
   return React.createElement("div", { style: { paddingTop: 14 } },
-    React.createElement("div", { style: { fontSize: 30, fontWeight: 800, letterSpacing: "-.03em", marginBottom: 12 } }, "Szuflada"),
+    React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 } },
+      React.createElement("div", { style: { fontSize: 30, fontWeight: 800, letterSpacing: "-.03em" } }, "Szuflada"),
+      setProfile && React.createElement("button", { onClick: () => setNavEd(true), style: { minHeight: 44, padding: "0 14px", borderRadius: 13, border: "1px solid var(--line2)", background: "var(--surface)", color: "var(--text)", fontWeight: 700, fontSize: 13.5, cursor: "pointer" } }, "\u2699\uFE0F Ułóż pasek")),
+    navEd && React.createElement(NavEditor, { profile, setProfile, onClose: () => setNavEd(false) }),
     React.createElement("input", { value: q, onChange: (e) => setQ(e.target.value), placeholder: "\u{1F50D} Szukaj: zadania, sen, SkupOS…", style: { ...inputStyle, height: 48, marginBottom: 6 } }),
     groups.map(([g, it]) => React.createElement("div", { key: g },
       React.createElement("div", { style: { fontSize: 12, color: "var(--faint)", fontWeight: 800, letterSpacing: ".07em", textTransform: "uppercase", margin: "16px 0 8px" } }, g),
@@ -7384,7 +7424,7 @@ function ItemRow({ it, onToggle, onDel, onPrice }) {
             React.createElement(X, { size: 15 }))));
 }
 function Diet({ diet, setDiet, shopping, setShopping, day, setDay, profile, supps, measures, finance, setFinance, setToast, daily, setDayFor }) {
-    const [seg, setSeg] = useState(() => (MP_HINT && MP_HINT.diet) || "plan");
+    const [seg, setSeg] = useState(() => (MP_HINT && MP_HINT.diet) || "food");
     const hint0 = useRef(MP_HINT); if (MP_HINT && MP_HINT.diet) MP_HINT = null;
     const dietMult = (STAGES.find((x) => x.k === (diet.stage || 1)) || STAGES[0]).mult;
     useEffect(() => {
@@ -9163,7 +9203,7 @@ const CSS = `
 
 .mp-root [style*="font-weight: 800"]{font-weight:700 !important;}
 .mp-root h1{letter-spacing:-.025em;}
-.mp-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:460px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;
+.mp-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:460px;margin:0 auto;display:grid;grid-template-columns:repeat(var(--navn,5),1fr);align-items:end;
   padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:rgba(10,15,13,.86);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);border-top:1px solid var(--line);}
 .mp-nav .mp-cmdk-btn{display:none;}
 .mp-navbtn{background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 5px;min-height:48px;color:var(--faint);position:relative;}

@@ -38,6 +38,8 @@ Decyzje: pasek Dziś · Plan · Treningi · Kasa · Szuflada; Treningi = siłown
 
 - [x] v133 Telefon i laptop: Supabase Edge Function `mp-push` (kod w supabase/functions/mp-push) + pg_cron co minutę. Tabele mp_push_subs / mp_push_queue / mp_cal / mp_push_keys (RLS bez polityk, tylko service_role). Klucze VAPID i sekret crona generowane i trzymane wyłącznie w bazie. Aplikacja: Szuflada › Telefon i laptop (instalacja, Włącz powiadomienia, test, kalendarz .ics, prywatny link alarmów dla automatyzacji MP Alarmy, skróty), baner na Dziś, harmonogram (5 min przed blokiem, „kop” 10 min po nieodhaczonym) wysyłany po każdej zmianie planu, push końca przerwy (odliczany na serwerze), stuknięcie w powiadomienie otwiera kartę TERAZ, Alt+1..5 na laptopie.
 
+- [x] v134 Własny pasek: katalog kategorii (Dziś, Plan, Ciało, Treningi, Kasa, Biznes, Nawyki), wybór i kolejność w Szuflada › Ułóż pasek (pole `nav` w profilu, maks. 5 + Szuflada). Domyślnie wraca Ciało (Jedzenie: ile kcal zostało + szybkie dodanie, Sen, Pomiary, Wygląd, Testosteron, Zasady diety). Żywienie otwiera się na Jedzeniu.
+
 ## Następna sesja
 - Wydajność dalej: timer przerwy poza App (rerender 2×/s), zapisy przez debounce zamiast useLayoutEffect, cache lsJSON/sleepPlan/shiftOfDate, synchronizacja co 3–5 min, wspólny zegar minutowy, lazy import rzadkich ekranów.
 - Pola dotyku: Nawyki (cały wiersz), Zadania (44 px, filtr Dziś), Siłownia (timer/serie), Książki (Cofnij przy usuwaniu), Żywienie (pola 44 px), min. font 12 px.
