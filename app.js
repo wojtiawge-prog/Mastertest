@@ -1968,7 +1968,7 @@ function SubTabs({ tab, setTab }) {
   const head = g || tab;
   const sec = SECTIONS.find((s) => s.tabs.some(([id]) => id === head));
   if (!sec) return null;
-  const pilot = sec.id === "biznes" ? Math.ceil((Date.UTC(2026, 11, 22) - Date.now()) / 864e5) : null;
+  const pilot = sec.id === "biznes" ? Math.ceil((Date.UTC(2027, 0, 11) - Date.now()) / 864e5) : null;
   return React.createElement(React.Fragment, null,
     sec.tabs.length > 1 && React.createElement("div", { className: "mp-subtabs noscroll" }, sec.tabs.map(([id, l]) => React.createElement("button", { key: id, className: id === head ? "on" : "", onClick: () => { buzz(4); setTab(id); } }, l))),
     g && React.createElement("div", { className: "mp-subtabs mp-subtabs2 noscroll" }, TAB_GROUPS[g].map(([id, l]) => React.createElement("button", { key: id, className: id === tab ? "on" : "", onClick: () => { buzz(4); setTab(id); } }, l))),
@@ -2376,6 +2376,7 @@ function dayItems(events, tasks, k, daily) {
     if (spr && SPRINT_MAP[id] && !sprintOwn(bo[id])) title = SPRINT_MAP[id].t; // sprint stron (03.12.2026)
     const o = bo[id];
     if (o === "skip" || o && o.skip) return;
+    if (spr && (id === "sk2" || id === "mid") && !(o && o.at)) return; // grudzień: SkupOS pauza do Claude Max (04.12.2026)
     if (PHASE_FROM[id] && k < PHASE_FROM[id] && !(o && o.at)) return;
     if (id === "sk2" && sh === "Wolne" && shNext === "Ranka" && !(bo.prep === "skip") && !(o && o.at)) return; // dzień przed ranką: w tym oknie meal prep
     if (id === "deep") min += DEEP_BONUS(k);
@@ -2481,7 +2482,7 @@ function EventForm({ date, onSave, compact }) {
 }
 /* ===== KARTA TERAZ (03.12.2026): każdy blok planu = co dokładnie robisz dziś, kroki, czasomierz, Zrobione ===== */
 const TZ_DAYN = (k) => Math.floor(Date.parse(k + "T12:00:00Z") / 864e5);
-const TZ_PILOT = () => Math.max(0, Math.ceil((Date.UTC(2026, 11, 22) - Date.now()) / 864e5));
+const TZ_PILOT = () => Math.max(0, Math.ceil((Date.UTC(2027, 0, 11) - Date.now()) / 864e5));
 const TZ_LIB = {
   charyzma: [
     { n: "Obecność 3×3", goal: "Ludzie mają czuć, że słuchasz tylko ich.", src: "O. Fox Cabane, The Charisma Myth (obecność)", min: 10, steps: ["1 min: uwaga na oddech, potem na palce stóp. Wracasz do ciała.", "Nagraj 90 s o SkupOS, patrząc w obiektyw, z pauzą 2 s po każdym zdaniu.", "Obejrzyj nagranie: ile razy uciekł wzrok? Wpisz liczbę w notatce."] },
@@ -2541,7 +2542,7 @@ function tzContent(i, ctx) {
   const b = i.bid;
   const tasks = ((ctx.tasks || {}).items || []).filter((t) => !t.done);
   const skTask = tasks.find((t) => /skup/i.test((t.title || "") + " " + (t.list || "") + " " + (t.note || "")));
-  const pilot = `Pilotaż SkupOS za ${TZ_PILOT()} dni (22.12).`;
+  const pilot = `Pilotaż SkupOS za ${TZ_PILOT()} dni (11.01).`;
   switch (b) {
     case "wh": return { ...D, cat: "Spokój", goal: "Energia, odporność i kontrola oddechu na cały dzień.", steps: ["30–40 głębokich oddechów: pełny wdech brzuchem, luźny wydech.", "Wydech i zatrzymanie na pustych płucach — aż poczujesz potrzebę wdechu.", "Wdech, trzymaj 15 s, wydech. Razem 3 rundy."], tip: "Nigdy w wodzie ani za kierownicą. Siedząc lub leżąc.", notePh: "Najdłuższe zatrzymanie (s)…", link: { tab: "medytacja", l: "Wim Hof i spokój" } };
     case "deep": return { ...D, cat: "Deep work", goal: "Najważniejsza rzecz dla SkupOS, zanim dzień Cię rozproszy.", today: skTask ? `Dziś: ${skTask.title}` : `Dziś: jedna rzecz, która przybliża pilotaż. ${pilot}`, steps: ["Telefon do innego pokoju, tryb skupienia.", "Zapisz jedno zdanie: co dowozisz w tym bloku.", "Pracuj do końca czasomierza: zero maili, zero przełączania.", "Na koniec 2 min: gdzie skończyłeś, żeby jutro zacząć bez rozgrzewki."], tip: "C. Newport, Deep Work: jedno zadanie, jedna sesja, bez przełączania.", notePh: "Co dowiozłem…", link: { tab: "cel", l: "SkupOS" } };
@@ -11024,7 +11025,7 @@ function JarvisBrief({ events, tasks, setTasks, daily, habits, finance, profile,
   const shT = dayShift(events || [], addDays(tk, 1));
   const now = nowMin();
   const evening = now >= 1170 || (sh === "Popołudnie" && now >= 1380);
-  const pilotDays = Math.ceil((Date.UTC(2026, 11, 22) - Date.now()) / 864e5);
+  const pilotDays = Math.ceil((Date.UTC(2027, 0, 11) - Date.now()) / 864e5);
   let safe = null;
   try { const A = finAnalyze(finance || {}, tk); if (A && A.enoughData !== false && isFinite(A.safeToday)) safe = A.safeToday; } catch (e) { }
   const sitKey = evening ? "evening" : late.length ? "late" : S.pct >= 80 ? "win" : "start";
@@ -11080,7 +11081,7 @@ function JarvisBrief({ events, tasks, setTasks, daily, habits, finance, profile,
     h("div", { className: "jv-kpis" },
       h("button", { className: "jv-kpi", onClick: () => setTab("money") }, h("div", { className: "l" }, "Wolne dziś"), h("div", { className: "v", style: { color: safe != null && safe < 0 ? "var(--red)" : undefined } }, safe != null ? fE(safe) : "—"), h("div", { className: "s" }, safe != null && safe < 0 ? "ponad budżet" : "z budżetu cyklu")),
       h("button", { className: "jv-kpi", onClick: () => setTab("tasks") }, h("div", { className: "l" }, "Zadania"), h("div", { className: "v" }, ((tasks && tasks.items) || []).filter((t) => !t.done && (!t.date || t.date <= tk)).length), h("div", { className: "s" }, "otwarte na dziś")),
-      h("button", { className: "jv-kpi", onClick: () => setTab("cel") }, h("div", { className: "l" }, "Pilotaż"), h("div", { className: "v" }, pilotDays >= 0 ? pilotDays : "✓"), h("div", { className: "s" }, "dni do 22.12"))),
+      h("button", { className: "jv-kpi", onClick: () => setTab("cel") }, h("div", { className: "l" }, "Pilotaż"), h("div", { className: "v" }, pilotDays >= 0 ? pilotDays : "✓"), h("div", { className: "s" }, "dni do 11.01"))),
     h("div", { className: "jv-card" },
       h("div", { className: "jv-ct" }, evening ? "Zostało na dziś" : "Trzy rzeczy, które wygrywają dzień"),
       top.length ? top.map((a, j) => h("button", { key: j, className: "jv-act", onClick: () => doItem(a) },
@@ -11159,7 +11160,7 @@ function Historia({ events, tasks, daily, habits, finance, profile }) {
   const wonN = days.filter((x) => x.won).length;
   const trainN = days.filter((x) => x.workout).length;
   const ms = (life.milestones || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
-  const msAll = [...ms, { id: "_pilot", date: "2026-12-22", title: "Pilotaż SkupOS w 3 skupach", kind: "biz", auto: true }, { id: "_mp", date: first, title: "Start dziennika w MasterPlan", kind: "life", auto: true }]
+  const msAll = [...ms, { id: "_pilot", date: "2027-01-11", title: "Pilotaż SkupOS w 3 skupach", kind: "biz", auto: true }, { id: "_mp", date: first, title: "Start dziennika w MasterPlan", kind: "life", auto: true }]
     .filter((m, i, a) => a.findIndex((x) => x.title === m.title) === i).sort((a, b) => (a.date < b.date ? -1 : 1));
   const groups = useMemo(() => {
     const g = {};
