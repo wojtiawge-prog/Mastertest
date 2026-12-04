@@ -2656,7 +2656,7 @@ const SPRINT_MAP = {
   strat: { k: "pipe", t: "\u{1F4CA} Lejek stron: kto, jaki etap, następny krok" },
   sales: { k: "call", t: "\u{1F3AF} Sprzedaż strony: scenka z kursu + 1 prawdziwa rozmowa" },
 };
-const sprintOwn = (o) => !!(o && o.title && /stron|www|\u{1F310}|klient|lead|demo/i.test(o.title));
+const sprintOwn = (o) => !!(o && o.title && /stron|www|\u{1F310}|klient|lead|demo|si\u0142own|gym|kvk/i.test(o.title));
 const SPRINT_MSG = "Dzień dobry! Jestem Wojtek, robię nowoczesne strony dla polskich firm w okolicy. Przygotowałem już podgląd strony dla [FIRMA] — zobaczy Pan w 1 minutę: [LINK]. Gotowe w 5 dni, od 349 €. Mogę zadzwonić na 5 minut i pokazać szczegóły?";
 /* ===== RYTM TYGODNIA (03.12.2026): rzeczy z szuflad rozkładane automatycznie pod zmiany ===== */
 const RY_DEF = { train: 5, wh: 7, charyzma: 3, glos: 3, mental: 2, wytrz: 3, czyt: 7, looks: 1, pomiary: 1, przeglad: 1 };
